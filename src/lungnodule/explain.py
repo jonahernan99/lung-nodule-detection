@@ -70,6 +70,36 @@ def resize_map(cam: np.ndarray, shape: tuple[int, int]) -> np.ndarray:
     )
 
 
+def local_eigen_cam(
+    activations: np.ndarray,
+    center: tuple[float, float],
+    image_shape: tuple[int, int],
+    radius: int,
+) -> np.ndarray:
+    """Eigen-CAM of a window of the feature map around ``center``, as an image-sized map.
+
+    The global first component of a whole slice tends to follow large
+    structures such as the body outline. Restricting the decomposition to the
+    ``2 * radius + 1`` feature cells around a candidate asks a narrower
+    question: does the candidate stand out from its own neighbourhood? The
+    map is zero outside the window. ``center`` is ``(x, y)`` in image pixels.
+    """
+    activations = np.asarray(activations, dtype=np.float64)
+    if activations.ndim != 3:
+        raise ValueError(f"Expected (C, H, W) activations, got shape {activations.shape}")
+    if radius < 1:
+        raise ValueError("radius must be at least 1")
+    _, rows, cols = activations.shape
+    height, width = image_shape
+    row = int(np.clip(center[1] * rows / height, 0, rows - 1))
+    col = int(np.clip(center[0] * cols / width, 0, cols - 1))
+    r0, r1 = max(row - radius, 0), min(row + radius + 1, rows)
+    c0, c1 = max(col - radius, 0), min(col + radius + 1, cols)
+    grid = np.zeros((rows, cols))
+    grid[r0:r1, c0:c1] = eigen_cam(activations[:, r0:r1, c0:c1])
+    return resize_map(grid, image_shape)
+
+
 def box_energy(cam: np.ndarray, box: Sequence[float]) -> float:
     """Share of the map's total weight inside a pixel box ``(x_center, y_center, width, height)``.
 

@@ -1,7 +1,14 @@
 import numpy as np
 import pytest
 
-from lungnodule.explain import OVERLAY_COLOR, box_energy, eigen_cam, overlay, resize_map
+from lungnodule.explain import (
+    OVERLAY_COLOR,
+    box_energy,
+    eigen_cam,
+    local_eigen_cam,
+    overlay,
+    resize_map,
+)
 
 
 def blob_activations(center=(4, 10), channels=8, shape=(16, 16), seed=0):
@@ -75,3 +82,32 @@ def test_overlay_uses_the_center_slice_and_resizes_the_map():
     assert (out == 50).all()
     with pytest.raises(ValueError, match="alpha"):
         overlay(stacked, np.zeros((2, 2)), alpha=2)
+
+
+def test_local_map_finds_a_small_spot_that_the_global_map_misses():
+    # A large, strong pattern (like the body outline) and a weak small spot elsewhere.
+    rng = np.random.default_rng(1)
+    yy, xx = np.mgrid[:32, :32]
+    large = (xx < 10).astype(float) * 5.0
+    spot = np.exp(-((yy - 24) ** 2 + (xx - 24) ** 2) / 2.0)
+    weights = rng.uniform(0.5, 1.5, size=(8, 1, 1))
+    activations = weights * large + weights[::-1] * spot + 0.02 * rng.standard_normal((8, 32, 32))
+
+    global_map = resize_map(eigen_cam(activations), (256, 256))
+    local_map = local_eigen_cam(
+        activations, center=(24 * 8 + 4, 24 * 8 + 4), image_shape=(256, 256), radius=4
+    )
+    box = (24 * 8 + 4, 24 * 8 + 4, 24, 24)
+    assert box_energy(local_map, box) > 3 * box_energy(global_map, box)
+    assert local_map.shape == (256, 256)
+    assert local_map[:40, :40].max() == 0  # nothing outside the window
+
+
+def test_local_window_is_clipped_at_the_border_and_validated():
+    activations = np.random.default_rng(0).standard_normal((4, 8, 8))
+    corner = local_eigen_cam(activations, center=(0.0, 0.0), image_shape=(64, 64), radius=2)
+    assert corner.shape == (64, 64) and corner[40:, 40:].max() == 0
+    with pytest.raises(ValueError, match="radius"):
+        local_eigen_cam(activations, center=(0.0, 0.0), image_shape=(64, 64), radius=0)
+    with pytest.raises(ValueError, match=r"\(C, H, W\)"):
+        local_eigen_cam(np.zeros((8, 8)), center=(0.0, 0.0), image_shape=(64, 64), radius=1)
