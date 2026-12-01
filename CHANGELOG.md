@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-11-30
+
+### Added
+
+- `lungnodule.explain.local_eigen_cam`: Eigen-CAM computed on a window of the
+  feature map around a candidate, so the first component describes the
+  candidate's neighbourhood instead of the whole slice, where it followed the
+  body outline.
+- `ultralytics_explainer(..., window=N)` and `lungnodule explain --window N`
+  (reports named `eigencam_local.*`); `explain_candidates` takes `name` and
+  `notes`, and passes each candidate's pixel position to the explainer.
+- Kaggle notebook settings `SEED` and `EIGENCAM_WINDOW`; it now writes both the
+  whole-slice and the local Eigen-CAM reports, and names the results archive
+  after the input, seed and test subset.
+
 ## [0.9.1] - 2026-11-26
 
 ### Added
@@ -176,6 +191,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.10.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.7.0...v0.8.0
