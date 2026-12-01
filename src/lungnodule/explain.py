@@ -150,16 +150,21 @@ def ultralytics_explainer(
     confidence: float = 0.01,
     image_size: int = 512,
     device: str | None = None,
+    window: int | None = None,
 ):
-    """Return ``explain(image) -> (boxes, cam)`` for trained Ultralytics YOLO weights.
+    """Return ``explain(image, center=None) -> (boxes, cam)`` for trained Ultralytics weights.
 
     ``image`` is a square slice image from ``slice_image``. ``boxes`` are
     ``(x_center, y_center, width, height, confidence)`` in pixels, as from the
     detector, and ``cam`` is the Eigen-CAM map of the layer that feeds the
-    chosen detection scale, resized to the image.
+    chosen detection scale, resized to the image. With ``window`` (a radius in
+    feature cells) and a ``center`` in pixels, the map is the local Eigen-CAM
+    of that neighbourhood instead (see ``local_eigen_cam``).
     """
     if scale not in SCALES:
         raise ValueError(f"Unknown scale {scale!r}; choose from {SCALES}")
+    if window is not None and window < 1:
+        raise ValueError("window must be at least 1")
     try:
         from ultralytics import YOLO
     except ImportError as exc:  # pragma: no cover - depends on optional extra
@@ -173,7 +178,9 @@ def ultralytics_explainer(
     captured: dict[str, object] = {}
     layer.register_forward_hook(lambda module, inputs, output: captured.update(output=output))
 
-    def explain(image: np.ndarray) -> tuple[list[Box], np.ndarray]:
+    def explain(
+        image: np.ndarray, center: tuple[float, float] | None = None
+    ) -> tuple[list[Box], np.ndarray]:
         height, width = image.shape[:2]
         if height != width:
             raise ValueError(f"Expected a square slice, got {height} x {width}")
@@ -181,7 +188,10 @@ def ultralytics_explainer(
             [to_model_input(image)], conf=confidence, imgsz=image_size, device=device, verbose=False
         )
         activations = captured["output"][0].detach().float().cpu().numpy()
-        cam = resize_map(eigen_cam(activations), (height, width))
+        if window is not None and center is not None:
+            cam = local_eigen_cam(activations, center, (height, width), window)
+        else:
+            cam = resize_map(eigen_cam(activations), (height, width))
         xywh = result.boxes.xywh.cpu().numpy()
         conf = result.boxes.conf.cpu().numpy()
         boxes = [(*map(float, box), float(c)) for box, c in zip(xywh, conf, strict=True)]
@@ -234,15 +244,16 @@ def explain_candidate(
 ) -> tuple[CandidateExplanation, np.ndarray, np.ndarray]:
     """Run ``explain`` on the candidate's center slice; return the result, image and map.
 
-    The energy is measured in the slice detection closest to the candidate's
-    center, if one lies within its own size of it, and otherwise in a
-    ``FALLBACK_BOX_PX`` box around the center.
+    ``explain`` receives the candidate's pixel position as ``center``, which a
+    local explainer uses and a global one ignores. The energy is measured in
+    the slice detection closest to the candidate's center, if one lies within
+    its own size of it, and otherwise in a ``FALLBACK_BOX_PX`` box around it.
     """
     x, y, z = world_to_voxel(candidate.center, scan.origin, scan.spacing, scan.direction)
     z_index = int(np.clip(round(float(z)), 0, scan.hu.shape[0] - 1))
     image = slice_image(scan, z_index, config)
-    boxes, cam = explain(image)
     px, py = float(x) + 0.5, float(y) + 0.5  # voxel index i is the center of pixel [i, i + 1)
+    boxes, cam = explain(image, center=(px, py))
 
     def distance(box: Box) -> float:
         return float(np.hypot(box[0] - px, box[1] - py))

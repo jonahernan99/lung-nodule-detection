@@ -168,6 +168,13 @@ def build_parser() -> argparse.ArgumentParser:
         default="p3",
         help="Detection scale whose input layer is explained (default: p3, the finest)",
     )
+    explain.add_argument(
+        "--window",
+        type=_positive_int,
+        metavar="CELLS",
+        help="Local Eigen-CAM: radius in feature cells around each candidate "
+        "(writes eigencam_local.*); default: the whole slice",
+    )
     explain.add_argument("--confidence", type=float, default=0.01)
     explain.add_argument("--image-size", type=_positive_int, default=512)
     return parser
@@ -358,6 +365,7 @@ def _run_explain(args: argparse.Namespace) -> int:
         scale=args.scale,
         confidence=args.confidence,
         image_size=args.image_size,
+        window=args.window,
     )
     summary = explain_candidates(
         args.luna_root,
@@ -368,6 +376,8 @@ def _run_explain(args: argparse.Namespace) -> int:
         excluded_csv=args.excluded,
         input_config=input_config,
         top=args.top,
+        name="eigencam_local" if args.window else "eigencam",
+        notes={"scale": args.scale, "window": args.window},
         progress=lambda done, total: print(f"\r{done}/{total} candidates", end="", flush=True),
     )
     print()

@@ -43,3 +43,14 @@ def test_explainer_rejects_non_square_slices_and_unknown_scales(weights):
     explain = ultralytics_explainer(weights, image_size=64, device="cpu")
     with pytest.raises(ValueError, match="square"):
         explain(np.zeros((64, 32), dtype=np.uint8))
+
+
+def test_local_explainer_maps_only_the_window_around_the_center(weights):
+    explain = ultralytics_explainer(weights, image_size=64, device="cpu", window=1)
+    image = np.random.default_rng(0).integers(0, 255, (64, 64), dtype=np.uint8)
+    _, local = explain(image, center=(8.0, 8.0))
+    _, whole = explain(image)  # without a center the map covers the slice
+    assert local[40:, 40:].max() == 0
+    assert whole.shape == local.shape == (64, 64)
+    with pytest.raises(ValueError, match="window"):
+        ultralytics_explainer(weights, window=0)

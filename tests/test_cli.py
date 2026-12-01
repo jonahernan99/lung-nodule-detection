@@ -240,10 +240,12 @@ def test_explain_reports_box_energy_with_the_dataset_input(
         "scan-c,4.2,4.2,15.0,0.8\n",
         encoding="utf-8",
     )
-    shapes = []
+    shapes, windows = [], []
 
     def fake_explainer(weights, **options):
-        def explain(image):
+        windows.append(options.get("window"))
+
+        def explain(image, center=None):
             shapes.append(image.shape)
             cam = np.zeros(image.shape[:2])
             cam[28:37, 28:37] = 1.0  # around scan-c's nodule at pixel (32, 32)
@@ -278,6 +280,32 @@ def test_explain_reports_box_energy_with_the_dataset_input(
     assert "nodule" in out and "false positive" in out
     assert "AUC 1.000" in out
     assert (tmp_path / "cam" / "eigencam.csv").exists()
+
+    local = [*code_args(root, annotations, candidates, dataset, tmp_path / "cam"), "--window", "4"]
+    assert main(local) == EXIT_OK
+    assert windows == [None, 4]
+    saved = json.loads((tmp_path / "cam" / "eigencam_local.json").read_text(encoding="utf-8"))
+    assert (saved["window"], saved["scale"]) == (4, "p3")
+
+
+def code_args(root, annotations, candidates, dataset, out):
+    return [
+        "explain",
+        "--luna-root",
+        str(root),
+        "--annotations",
+        str(annotations),
+        "--candidates",
+        str(candidates),
+        "--dataset",
+        str(dataset),
+        "--weights",
+        "best.pt",
+        "--out",
+        str(out),
+        "--top",
+        "5",
+    ]
 
 
 def test_compare_reports_a_paired_difference(tmp_path, capsys):

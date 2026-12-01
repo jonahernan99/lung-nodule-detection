@@ -26,17 +26,19 @@ CANDIDATES = (
 
 
 def focused_explainer(center=(32, 32)):
-    """A fake detector whose map and only box sit on ``center``; records image shapes."""
-    shapes = []
+    """A fake detector whose map and only box sit on ``center``; records shapes and centers."""
+    spot = center  # where the fake map and box sit
+    shapes, centers = [], []
 
-    def explain(image):
+    def explain(image, center=None):
         shapes.append(image.shape)
+        centers.append(center)
         height, width = image.shape[:2]
         yy, xx = np.mgrid[:height, :width]
-        cam = np.exp(-((yy - center[1]) ** 2 + (xx - center[0]) ** 2) / 8.0)
-        return [(center[0] + 0.5, center[1] + 0.5, 10.0, 10.0, 0.9)], cam / cam.max()
+        cam = np.exp(-((yy - spot[1]) ** 2 + (xx - spot[0]) ** 2) / 8.0)
+        return [(spot[0] + 0.5, spot[1] + 0.5, 10.0, 10.0, 0.9)], cam / cam.max()
 
-    explain.shapes = shapes
+    explain.shapes, explain.centers = shapes, centers
     return explain
 
 
@@ -116,3 +118,26 @@ def test_explain_candidates_checks_its_inputs(mini_luna, tmp_path):
         explain_candidates(root, annotations, candidates, focused_explainer(), tmp_path)
     with pytest.raises(ValueError, match="top"):
         explain_candidates(root, annotations, candidates, focused_explainer(), tmp_path, top=0)
+
+
+def test_the_candidate_position_is_passed_to_the_explainer():
+    scan = CTScan(np.full((5, 64, 64), -800, dtype=np.int16), (0.0, 0.0, 0.0), (1.0, 1.0, 1.0))
+    explain = focused_explainer()
+    explain_candidate(scan, Candidate("s", (20.0, 30.0, 2.0), 0.9), explain, label="x")
+    assert explain.centers == [(20.5, 30.5)]
+
+
+def test_report_files_can_be_named_and_annotated(mini_luna, tmp_path):
+    root, annotations = mini_luna
+    candidates = tmp_path / "candidates.csv"
+    candidates.write_text(CANDIDATES, encoding="utf-8")
+    summary = explain_candidates(
+        root, annotations, candidates, focused_explainer(), tmp_path / "out", top=2,
+        name="eigencam_local", notes={"window": 4},
+    )  # fmt: skip
+    assert summary["window"] == 4
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == [
+        "eigencam_local.csv",
+        "eigencam_local.json",
+        "eigencam_local.png",
+    ]

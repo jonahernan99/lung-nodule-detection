@@ -76,13 +76,17 @@ def explain_candidates(
     excluded_csv: str | Path | None = None,
     input_config: InputConfig | None = None,
     top: int = 200,
+    name: str = "eigencam",
+    notes: dict | None = None,
     progress: Callable[[int, int], None] | None = None,
 ) -> dict:
     """Explain the ``top`` candidates by probability and write the three report files.
 
     ``explain`` takes a slice image and returns ``(boxes, cam)``, as
     ``lungnodule.explain.ultralytics_explainer`` does. ``input_config`` must
-    match the training data. Returns the summary written to ``eigencam.json``.
+    match the training data. ``name`` sets the file names (``eigencam.csv``
+    and so on), so a global and a local run can sit side by side; ``notes``
+    are added to the summary. Returns the summary written to the JSON file.
     """
     if top < 1:
         raise ValueError("top must be at least 1")
@@ -122,7 +126,7 @@ def explain_candidates(
     results.sort(key=lambda r: (-r.probability, r.series_uid, r.z))
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    with (out_dir / "eigencam.csv").open("w", newline="", encoding="utf-8") as handle:
+    with (out_dir / f"{name}.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(
             ["seriesuid", "probability", "label", "z", "x", "y", "box_source", "energy"]
@@ -132,11 +136,11 @@ def explain_candidates(
                 [r.series_uid, f"{r.probability:.6f}", r.label, r.z, f"{r.x:.1f}", f"{r.y:.1f}",
                  r.box_source, f"{r.energy:.4f}"]
             )  # fmt: skip
-    summary = {"top": top, **energy_summary(results)}
+    summary = {"top": top, **(notes or {}), **energy_summary(results)}
     if input_config is not None:
         summary["input"] = input_config.to_dict()
-    (out_dir / "eigencam.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    (out_dir / f"{name}.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     shown = examples.get("nodule", []) + examples.get("false positive", [])
     if shown:
-        explanation_grid(shown).save(out_dir / "eigencam.png")
+        explanation_grid(shown).save(out_dir / f"{name}.png")
     return summary
