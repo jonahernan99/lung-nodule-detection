@@ -204,11 +204,23 @@ principal component of this layer follows large structures such as the body
 outline and lung borders, not the detected objects. In this setup, Eigen-CAM
 cannot filter candidates. That is a result about this configuration (first
 component, finest scale, sign following the mean activation), not about
-saliency maps in general. A per-candidate map computed on a crop around each
-detection is the natural next test; it needs the scans, so it would run on
-Kaggle.
+saliency maps in general.
 
 ![Eigen-CAM maps for the top nodules and false positives of the 2.5D run](results/luna16-subset9-stack/eigencam.png)
+
+**Local Eigen-CAM (next test).** `--window N` restricts the decomposition to
+the feature cells within N cells of each candidate (8 px per cell at the finest
+scale), so the first component describes the candidate's neighbourhood rather
+than the whole slice. Box energy then measures whether the candidate stands out
+locally: a uniform map gives the box's share of the window. A synthetic test
+checks the intended behaviour, a small spot that the whole-slice map misses
+next to a large, strong pattern. The notebook computes both maps
+(`eigencam.*` and `eigencam_local.*`); results need a Kaggle run, since the
+scans are not stored here.
+
+```bash
+lungnodule explain ... --window 4      # writes eigencam_local.csv, .json and .png
+```
 
 ## What is implemented
 
@@ -292,7 +304,10 @@ The official script is Python 2 and does not run as is on Python 3.
 pipeline on a free Kaggle GPU with the `vafaeii/luna16` dataset attached: build
 the dataset, train YOLOv5s and evaluate per scan. It starts in `QUICK_RUN`
 mode, a short smoke test, before a full run. `INPUT_MODE` chooses the gray or
-the 2.5D input, and `PATIENCE` sets early stopping. The model is Ultralytics'
+the 2.5D input, `PATIENCE` sets early stopping, `SEED` repeats a run with
+another training seed, and `EIGENCAM_WINDOW` sets the local Eigen-CAM window.
+Results are zipped as `lung_nodule_results_<input>_seed<seed>_test<subset>.zip`.
+The model is Ultralytics'
 YOLOv5s variant with an anchor-free head, so it differs from the thesis, which
 used the original anchor-based YOLOv5s with tuned anchors.
 
@@ -370,10 +385,12 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [ ] Augmentation study (validation loss rises after epoch ~35)
 - [x] Eigen-CAM maps with a box-energy check of nodules against false positives
 - [x] Eigen-CAM results from the 2.5D run (no separation in this setup)
-- [ ] Per-candidate Eigen-CAM on crops around each detection
+- [x] Local Eigen-CAM on a window around each candidate (`--window`)
+- [ ] Local Eigen-CAM results from a Kaggle run
 - [x] 2.5D input option: neighbouring slices as color channels
 - [x] Kaggle run with the 2.5D input, compared with the single-slice run
 - [x] Single-slice control run with the same early stopping (identical to the first run)
+- [x] Seed setting in the notebook
 - [ ] More training seeds for both inputs
 - [ ] All ten LUNA16 folds, to report a cross-validated CPM
 
