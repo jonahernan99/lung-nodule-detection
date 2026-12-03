@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.1] - 2026-12-02
+
+### Added
+
+- `results/luna16-subset9-gray-seed1/`: the single-slice run with seed 1. CPM
+  0.751 (95% CI 0.687-0.812); paired difference with seed 0 +0.004 (-0.042 to
+  +0.049) and with the 2.5D seed-1 run -0.095 (-0.175 to -0.019). Both inputs
+  now have two seeds, and the 2.5D gain holds for both.
+
+### Changed
+
+- Corrected the local Eigen-CAM result. On the single-slice seed-1 run the
+  local map does not beat the whole-slice map (AUC 0.599 vs. 0.633, paired
+  difference -0.034, -0.137 to +0.056), so the 0.11.0 finding that it
+  separates nodules from false positives does not replicate. The README now
+  reports both runs and drops the planned re-ranking by local box energy.
+
 ## [0.11.0] - 2026-12-02
 
 ### Added
@@ -207,6 +224,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.11.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.9.0...v0.9.1
