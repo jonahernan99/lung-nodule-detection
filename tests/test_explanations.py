@@ -141,3 +141,58 @@ def test_report_files_can_be_named_and_annotated(mini_luna, tmp_path):
         "eigencam_local.json",
         "eigencam_local.png",
     ]
+
+
+def synthetic_reports(scans=20, seed=0):
+    """Two reports on the same candidates: energy separates labels in the second only."""
+    rng = np.random.default_rng(seed)
+    flat, local = [], []
+    for s in range(scans):
+        for k, label in enumerate(["nodule", "false positive", "false positive"]):
+            args = dict(series_uid=f"s{s}", probability=0.5, label=label, z=k, x=1.0, y=2.0,
+                        box=(1.0, 2.0, 4.0, 4.0), box_source="detection")  # fmt: skip
+            flat.append(CandidateExplanation(**args, energy=float(rng.random())))
+            boost = 0.5 if label == "nodule" else 0.0
+            local.append(CandidateExplanation(**args, energy=float(rng.random() * 0.6 + boost)))
+    return flat, local
+
+
+def test_auc_interval_resamples_scans():
+    from lungnodule.explain import energy_auc, energy_auc_interval
+
+    _, local = synthetic_reports()
+    auc = energy_auc(local)
+    lower, upper = energy_auc_interval(local, samples=300)
+    assert lower <= auc <= upper and lower > 0.5
+    assert energy_auc_interval(local, samples=300) == (lower, upper)  # seeded
+    with pytest.raises(ValueError, match="nodule and one false positive"):
+        energy_auc_interval([local[0]])
+
+
+def test_paired_comparison_of_two_reports():
+    from lungnodule.explain import compare_energy_auc
+
+    flat, local = synthetic_reports()
+    result = compare_energy_auc(flat, local, samples=300)
+    assert (result["candidates"], result["scans"]) == (60, 20)
+    assert result["difference"] == pytest.approx(result["auc_candidate"] - result["auc_baseline"])
+    assert 0 < result["lower"] <= result["difference"] <= result["upper"]
+    assert result["share_not_better"] < 0.05
+    with pytest.raises(ValueError, match="same candidates"):
+        compare_energy_auc(flat[:-1], local, samples=10)
+
+
+def test_reports_are_read_back_from_csv(mini_luna, tmp_path):
+    from lungnodule.explanations import read_explanations
+
+    root, annotations = mini_luna
+    candidates = tmp_path / "candidates.csv"
+    candidates.write_text(CANDIDATES, encoding="utf-8")
+    explain_candidates(root, annotations, candidates, focused_explainer(), tmp_path, top=3)
+    rows = read_explanations(tmp_path / "eigencam.csv")
+    assert [(r.series_uid, r.label) for r in rows] == [
+        ("scan-c", "nodule"),
+        ("scan-c", "false positive"),
+        ("scan-d", "false positive"),
+    ]
+    assert rows[0].energy > 0.5 and rows[0].box[2:] == (0.0, 0.0)

@@ -144,3 +144,22 @@ def explain_candidates(
     if shown:
         explanation_grid(shown).save(out_dir / f"{name}.png")
     return summary
+
+
+def read_explanations(path: str | Path) -> list[CandidateExplanation]:
+    """Load an ``eigencam*.csv`` report. Boxes are not stored, so ``box`` holds the center only."""
+    with Path(path).open(newline="", encoding="utf-8") as handle:
+        return [
+            CandidateExplanation(
+                series_uid=row["seriesuid"],
+                probability=float(row["probability"]),
+                label=row["label"],
+                z=int(row["z"]),
+                x=float(row["x"]),
+                y=float(row["y"]),
+                box=(float(row["x"]), float(row["y"]), 0.0, 0.0),
+                box_source=row["box_source"],
+                energy=float(row["energy"]),
+            )
+            for row in csv.DictReader(handle)
+        ]

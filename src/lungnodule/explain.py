@@ -287,11 +287,7 @@ def energy_summary(explanations: Sequence[CandidateExplanation]) -> dict:
     by_label: dict[str, list[float]] = {}
     for item in explanations:
         by_label.setdefault(item.label, []).append(item.energy)
-    hits, false = by_label.get("nodule", []), by_label.get("false positive", [])
-    auc = None
-    if hits and false:
-        wins = sum((h > f) + 0.5 * (h == f) for h in hits for f in false)
-        auc = wins / (len(hits) * len(false))
+    auc = energy_auc(explanations)
     return {
         "candidates": len(explanations),
         "by_label": {
@@ -299,4 +295,107 @@ def energy_summary(explanations: Sequence[CandidateExplanation]) -> dict:
             for label, values in sorted(by_label.items())
         },
         "energy_auc": auc,
+    }
+
+
+def energy_auc(explanations: Sequence[CandidateExplanation]) -> float | None:
+    """Probability that a nodule candidate has more box energy than a false positive.
+
+    Ties count half. ``None`` when either group is empty; excluded findings are
+    left out.
+    """
+    hits = np.array([e.energy for e in explanations if e.label == "nodule"])
+    false = np.array([e.energy for e in explanations if e.label == "false positive"])
+    if not len(hits) or not len(false):
+        return None
+    greater = (hits[:, None] > false[None, :]).sum()
+    ties = (hits[:, None] == false[None, :]).sum()
+    return float((greater + 0.5 * ties) / (len(hits) * len(false)))
+
+
+def _scan_resamples(series: Sequence[str], labels: Sequence[str], samples: int, seed: int):
+    """Index arrays that resample whole scans with replacement.
+
+    Candidates from one scan share its anatomy and image quality, so scans,
+    not candidates, are the independent units, as in ``froc.bootstrap_cpm``.
+    Draws without both a nodule and a false positive are redrawn.
+    """
+    by_scan: dict[str, list[int]] = {}
+    for index, uid in enumerate(series):
+        by_scan.setdefault(uid, []).append(index)
+    groups = [np.array(by_scan[uid]) for uid in sorted(by_scan)]
+    labels = np.asarray(labels)
+    rng = np.random.default_rng(seed)
+    draws = []
+    while len(draws) < samples:
+        picked = rng.integers(0, len(groups), size=len(groups))
+        indices = np.concatenate([groups[i] for i in picked])
+        kinds = set(labels[indices])
+        if {"nodule", "false positive"} <= kinds:
+            draws.append(indices)
+    return draws
+
+
+def energy_auc_interval(
+    explanations: Sequence[CandidateExplanation],
+    *,
+    samples: int = 1000,
+    confidence: float = 0.95,
+    seed: int = 0,
+) -> tuple[float, float]:
+    """Percentile bootstrap interval for ``energy_auc``, resampling scans."""
+    items = list(explanations)
+    if energy_auc(items) is None:
+        raise ValueError("Need at least one nodule and one false positive")
+    draws = _scan_resamples([e.series_uid for e in items], [e.label for e in items], samples, seed)
+    values = [energy_auc([items[i] for i in draw]) for draw in draws]
+    alpha = (1 - confidence) / 2
+    lower, upper = np.quantile(values, [alpha, 1 - alpha])
+    return float(lower), float(upper)
+
+
+def _key(item: CandidateExplanation) -> tuple:
+    return (item.series_uid, item.z, round(item.x, 1), round(item.y, 1), item.label)
+
+
+def compare_energy_auc(
+    baseline: Sequence[CandidateExplanation],
+    candidate: Sequence[CandidateExplanation],
+    *,
+    samples: int = 1000,
+    confidence: float = 0.95,
+    seed: int = 0,
+) -> dict:
+    """Paired comparison of two explanation reports on the same candidates.
+
+    Typical use: the whole-slice and the local Eigen-CAM of one evaluation.
+    Each bootstrap draw resamples scans once and scores both reports on it, so
+    the difference in AUC gets its own interval.
+    """
+    first = {_key(item): item for item in baseline}
+    second = {_key(item): item for item in candidate}
+    if set(first) != set(second):
+        raise ValueError("The two reports must explain the same candidates")
+    keys = sorted(first)
+    a, b = [first[k] for k in keys], [second[k] for k in keys]
+    auc_a, auc_b = energy_auc(a), energy_auc(b)
+    if auc_a is None or auc_b is None:
+        raise ValueError("Need at least one nodule and one false positive")
+    draws = _scan_resamples([k[0] for k in keys], [k[4] for k in keys], samples, seed)
+    differences = np.array(
+        [energy_auc([b[i] for i in d]) - energy_auc([a[i] for i in d]) for d in draws]
+    )
+    alpha = (1 - confidence) / 2
+    lower, upper = np.quantile(differences, [alpha, 1 - alpha])
+    return {
+        "candidates": len(keys),
+        "scans": len({k[0] for k in keys}),
+        "auc_baseline": auc_a,
+        "auc_candidate": auc_b,
+        "difference": auc_b - auc_a,
+        "lower": float(lower),
+        "upper": float(upper),
+        "confidence": confidence,
+        "samples": samples,
+        "share_not_better": float(np.mean(differences <= 0)),
     }
