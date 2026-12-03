@@ -1,0 +1,21 @@
+{
+  "candidates": 200,
+  "scans": 69,
+  "auc_baseline": 0.5614058008884244,
+  "auc_candidate": 0.6855239090671544,
+  "difference": 0.12411810817873004,
+  "lower": 0.015520568124697999,
+  "upper": 0.2209434394307565,
+  "confidence": 0.95,
+  "samples": 1000,
+  "share_not_better": 0.011,
+  "baseline_interval": [
+    0.43833486519607845,
+    0.6856147714074543
+  ],
+  "candidate_interval": [
+    0.5828499970307781,
+    0.7773216785099052
+  ],
+  "method": "percentile bootstrap resampling scans"
+}

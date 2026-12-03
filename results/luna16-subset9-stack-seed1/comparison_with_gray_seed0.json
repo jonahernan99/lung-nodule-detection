@@ -1,0 +1,10 @@
+{
+  "cpm_baseline": 0.7469387755102039,
+  "cpm_candidate": 0.8462585034013606,
+  "difference": 0.09931972789115662,
+  "lower": 0.03860297579809768,
+  "upper": 0.1679457056101792,
+  "confidence": 0.95,
+  "samples": 1000,
+  "share_not_better": 0.002
+}
