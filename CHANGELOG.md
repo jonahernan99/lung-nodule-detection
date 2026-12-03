@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-02
+
+### Added
+
+- `lungnodule.explain.energy_auc`, `energy_auc_interval` and
+  `compare_energy_auc`: Eigen-CAM energy AUC with a percentile bootstrap
+  interval that resamples scans, and a paired comparison of two reports on the
+  same candidates. `lungnodule.explanations.read_explanations` loads a report.
+- `lungnodule compare-explanations`, which compares two Eigen-CAM reports.
+- `results/luna16-subset9-stack-seed1/`: the 2.5D run with seed 1. CPM 0.846
+  (95% CI 0.775-0.907); paired difference with seed 0 -0.015 (-0.047 to
+  +0.016) and with the single-slice run +0.099 (+0.039 to +0.168). The local
+  Eigen-CAM separates nodules from false positives with AUC 0.686 (0.583-0.777)
+  against 0.561 (0.438-0.686) for the whole-slice map; paired difference
+  +0.124 (+0.016 to +0.221).
+
 ## [0.10.0] - 2026-11-30
 
 ### Added
@@ -191,6 +207,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.11.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.8.0...v0.9.0
