@@ -7,15 +7,16 @@
 **An independent reimplementation of my B.Eng. thesis on detecting lung nodules
 in CT scans, rebuilt with a stricter, scan-level evaluation.**
 
-> **Status:** two full training runs done. With a [2.5D input](#25d-input-experiment)
+> **Status:** five full training runs done. With a [2.5D input](#25d-input-experiment)
 > that stacks neighbouring slices, the detector reaches a **CPM of 0.861**
 > (95% CI 0.802–0.920) on 88 held-out LUNA16 scans with false positives counted
 > per scan, up from 0.747 with single slices (paired difference +0.114, 95% CI
-> +0.060 to +0.176). A control run rules out early stopping as the cause, and a
-> second training seed reaches 0.846, still clearly above single slices. A local
-> Eigen-CAM separates nodules from false positives (AUC 0.686) where the
-> whole-slice map does not. See [Results](#results). Next: a second
-> single-slice seed and all ten LUNA16 folds.
+> +0.060 to +0.176). A control run rules out early stopping as the cause, and
+> with a second training seed for each input the gap holds (0.751 vs. 0.846,
+> paired difference +0.095, 95% CI +0.019 to +0.175). Eigen-CAM box energy
+> does not reliably separate nodules from false positives: a local map helped
+> on one run (AUC 0.686) but not on another (0.599). See [Results](#results).
+> Next: all ten LUNA16 folds.
 
 ## Background
 
@@ -55,6 +56,7 @@ checkpoint.
 | Input (sensitivity at FP per scan) | 0.125 | 0.25 | 0.5 | 1 | 2 | 4 | 8 | **CPM** (95% CI) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Single slice (v0.4.0, 100 epochs) | 0.486 | 0.590 | 0.724 | 0.800 | 0.867 | 0.876 | 0.886 | 0.747 (0.690–0.801) |
+| Single slice, second seed (v0.10.0) | 0.581 | 0.600 | 0.714 | 0.781 | 0.838 | 0.857 | 0.886 | 0.751 (0.687–0.812) |
 | 2.5D stack (v0.8.0, early stopping) | 0.714 | 0.781 | 0.838 | 0.876 | 0.933 | 0.943 | 0.943 | **0.861** (0.802–0.920) |
 | 2.5D stack, second seed (v0.10.0) | 0.629 | 0.762 | 0.848 | 0.895 | 0.905 | 0.933 | 0.952 | **0.846** (0.775–0.907) |
 
@@ -74,16 +76,20 @@ checkpoint.
   seed 0, and the first run's best checkpoint was also epoch 32
   ([`summary.json`](results/luna16-subset9-gray-control/summary.json)). Early
   stopping therefore changed nothing, and the gain comes from the input.
-- **A second training seed.** Retrained with seed 1, the 2.5D model reaches
-  0.846 ([`summary.json`](results/luna16-subset9-stack-seed1/summary.json)).
-  The two seeds differ by 0.015 (paired 95% CI -0.047 to +0.016, so no
-  detectable difference), and the second seed is still 0.099 above the
-  single-slice run (paired 95% CI +0.039 to +0.168). The gain is not an
-  accident of one training run. A single-slice run with seed 1 is the next
-  check.
-- **Remaining caveats.** All runs are tested on one fold, and the single-slice
-  input has one seed so far. The 2.5D input was chosen from the size analysis
-  below before the second run, not by comparing several models on the test set.
+- **A second training seed for each input.** Retrained with seed 1, the 2.5D
+  model reaches 0.846
+  ([`summary.json`](results/luna16-subset9-stack-seed1/summary.json)) and the
+  single-slice model 0.751
+  ([`summary.json`](results/luna16-subset9-gray-seed1/summary.json)). Neither
+  input changes detectably between seeds (2.5D -0.015, 95% CI -0.047 to
+  +0.016; single slice +0.004, -0.042 to +0.049). With seed 1 for both, the
+  2.5D input is 0.095 higher (paired 95% CI +0.019 to +0.175). The gain is
+  smaller than with seed 0 but holds, so it is not an accident of one
+  training run.
+- **Remaining caveats.** All runs are tested on one fold, and two seeds per
+  input show the spread between runs only roughly. The 2.5D input was chosen
+  from the size analysis below before the second run, not by comparing
+  several models on the test set.
 - **Checked independently:** both runs' candidates were re-scored offline with
   `compute_froc` and with the port of the official LUNA16 algorithm, giving the
   same seven sensitivities as Kaggle. Numbers, settings and candidates are in
@@ -226,25 +232,29 @@ locally: a uniform map gives the box's share of the window. A synthetic test
 checks the intended behaviour, a small spot that the whole-slice map misses
 next to a large, strong pattern.
 
-On the second 2.5D run (top 200 candidates: 89 nodules, 43 false positives,
-68 excluded findings, from 69 scans), the local map does separate the groups:
+Both maps were computed for the top 200 candidates of the two seed-1 runs.
+Energy AUC, nodules vs. false positives (95% CI):
 
-| Map | Energy AUC, nodules vs. false positives (95% CI) |
-| --- | ---: |
-| Whole slice | 0.561 (0.438–0.686) |
-| Local, 4-cell window | **0.686** (0.583–0.777) |
-| Difference, paired | +0.124 (+0.016 to +0.221) |
+| Run (top 200: nodules / false positives / scans) | Whole slice | Local, 4-cell window | Difference, paired |
+| --- | ---: | ---: | ---: |
+| 2.5D, seed 1 (89 / 43 / 69) | 0.561 (0.438–0.686) | 0.686 (0.583–0.777) | +0.124 (+0.016 to +0.221) |
+| Single slice, seed 1 (75 / 41 / 70) | 0.633 (0.525–0.753) | 0.599 (0.490–0.721) | -0.034 (-0.137 to +0.056) |
 
 The intervals resample scans, not candidates, since candidates from one scan
-are not independent ([`eigencam_comparison.json`](results/luna16-subset9-stack-seed1/eigencam_comparison.json)).
-The median local box energy is 0.26 for nodules and 0.11 for false
-positives, and the maps show why: the local map concentrates on the nodule,
-while around a false positive it spreads over neighbouring vessels. This is a
-moderate separation on one run and among the highest-scoring candidates only;
-whether it can re-rank candidates and raise the CPM has to be tested on the
-validation subset first, so the test subset is not used to tune it.
+are not independent
+([2.5D](results/luna16-subset9-stack-seed1/eigencam_comparison.json),
+[single slice](results/luna16-subset9-gray-seed1/eigencam_comparison.json)).
+On the 2.5D run the local map separated the groups better than the
+whole-slice map; on the single-slice run it did not, and the whole-slice map
+was slightly ahead. **The result does not replicate**, so local box energy is
+not a reliable nodule signal in this setup. In both runs nodules have a
+higher median local energy than false positives (0.26 vs. 0.11 and 0.19 vs.
+0.10), but the overlap is large. An earlier version of this README reported
+the local map as separating the groups from the first run alone; the second
+run corrects that. All four energy AUCs measured so far (0.42 to 0.69) are
+far from what a filter would need.
 
-![Local Eigen-CAM maps for the top nodules and false positives of the second 2.5D run](results/luna16-subset9-stack-seed1/eigencam_local.png)
+![Local Eigen-CAM maps for the top nodules and false positives of the 2.5D seed-1 run](results/luna16-subset9-stack-seed1/eigencam_local.png)
 
 ```bash
 lungnodule explain ... --window 4      # writes eigencam_local.csv, .json and .png
@@ -418,14 +428,13 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [x] Eigen-CAM maps with a box-energy check of nodules against false positives
 - [x] Eigen-CAM results from the 2.5D run (no separation in this setup)
 - [x] Local Eigen-CAM on a window around each candidate (`--window`)
-- [x] Local Eigen-CAM results: AUC 0.686 vs. 0.561 for the whole-slice map
-- [ ] Re-rank candidates with local box energy, tuned on the validation subset
+- [x] Local Eigen-CAM results on two runs (better on one, not on the other)
 - [x] 2.5D input option: neighbouring slices as color channels
 - [x] Kaggle run with the 2.5D input, compared with the single-slice run
 - [x] Single-slice control run with the same early stopping (identical to the first run)
 - [x] Seed setting in the notebook
 - [x] Second seed for the 2.5D input (0.846)
-- [ ] Second seed for the single-slice input
+- [x] Second seed for the single-slice input (0.751)
 - [ ] All ten LUNA16 folds, to report a cross-validated CPM
 
 ## Data
