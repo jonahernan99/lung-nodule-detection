@@ -16,7 +16,7 @@ from lungnodule.annotations import load_annotations, load_candidates
 from lungnodule.breakdown import sensitivity_by_size
 from lungnodule.dataset import build_dataset, load_input_config
 from lungnodule.evaluation import evaluate_split
-from lungnodule.explanations import explain_candidates
+from lungnodule.explanations import explain_candidates, read_explanations
 from lungnodule.folds import check_patient_leaks, find_scans, load_patient_ids, split_by_subset
 from lungnodule.froc import FP_RATES, bootstrap_cpm, compare_cpm, compute_froc
 from lungnodule.preprocess import DEFAULT_STACK_MM, INPUT_MODES, InputConfig
@@ -142,6 +142,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     compare.add_argument("--samples", type=_positive_int, default=1000, help="Bootstrap draws")
     compare.add_argument("--out", type=Path, help="Write the comparison as JSON")
+
+    compare_cam = commands.add_parser(
+        "compare-explanations",
+        help="Paired comparison of two Eigen-CAM reports (e.g. whole-slice vs local)",
+    )
+    compare_cam.add_argument(
+        "--baseline", type=Path, required=True, help="eigencam*.csv of the first map"
+    )
+    compare_cam.add_argument(
+        "--candidates", type=Path, required=True, help="eigencam*.csv of the second map"
+    )
+    compare_cam.add_argument("--samples", type=_positive_int, default=1000, help="Bootstrap draws")
+    compare_cam.add_argument("--out", type=Path, help="Write the comparison as JSON")
 
     explain = commands.add_parser(
         "explain", help="Eigen-CAM maps and box energy for the top candidates of an evaluation"
@@ -314,6 +327,38 @@ def _run_score(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _run_compare_explanations(args: argparse.Namespace) -> int:
+    baseline, candidate = read_explanations(args.baseline), read_explanations(args.candidates)
+    result = explain_module.compare_energy_auc(baseline, candidate, samples=args.samples)
+    intervals = [
+        explain_module.energy_auc_interval(report, samples=args.samples)
+        for report in (baseline, candidate)
+    ]
+    print(f"Candidates: {result['candidates']} on {result['scans']} scans")
+    for name, auc, (lower, upper) in zip(
+        (args.baseline.name, args.candidates.name),
+        (result["auc_baseline"], result["auc_candidate"]),
+        intervals,
+        strict=True,
+    ):
+        print(f"  {name:<24} energy AUC {auc:.3f} (95% CI {lower:.3f}-{upper:.3f})")
+    print(
+        f"Difference: {result['difference']:+.3f} "
+        f"(paired 95% CI {result['lower']:+.3f} to {result['upper']:+.3f}; "
+        f"not better in {result['share_not_better']:.1%} of {result['samples']} draws)"
+    )
+    _write_json(
+        args.out,
+        {
+            **result,
+            "baseline_interval": list(intervals[0]),
+            "candidate_interval": list(intervals[1]),
+            "method": "percentile bootstrap resampling scans",
+        },
+    )
+    return EXIT_OK
+
+
 def _run_compare(args: argparse.Namespace) -> int:
     scans = _read_scan_ids(args.scans)
     annotations = load_annotations(args.annotations)
@@ -398,6 +443,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "score": _run_score,
         "breakdown": _run_breakdown,
         "compare": _run_compare,
+        "compare-explanations": _run_compare_explanations,
         "explain": _run_explain,
     }
     try:

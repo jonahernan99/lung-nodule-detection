@@ -340,3 +340,36 @@ def test_compare_reports_a_paired_difference(tmp_path, capsys):
     assert "Difference: +" in text and "paired 95% CI" in text
     saved = json.loads(out.read_text(encoding="utf-8"))
     assert saved["difference"] > 0 and saved["samples"] == 200
+
+
+def test_compare_explanations_reports_both_aucs_and_the_difference(tmp_path, capsys):
+    header = "seriesuid,probability,label,z,x,y,box_source,energy\n"
+    flat, local = [header], [header]
+    for scan in range(12):
+        for k, label in enumerate(["nodule", "false positive"]):
+            row = f"s{scan},0.5,{label},{k},1.0,2.0,detection,"
+            flat.append(row + f"{0.3 + 0.01 * ((scan * 7 + k * 3) % 11):.4f}\n")
+            local.append(row + ("0.9000" if label == "nodule" else "0.1000") + "\n")
+    (tmp_path / "flat.csv").write_text("".join(flat), encoding="utf-8")
+    (tmp_path / "local.csv").write_text("".join(local), encoding="utf-8")
+    out = tmp_path / "cmp.json"
+    code = main(
+        [
+            "compare-explanations",
+            "--baseline",
+            str(tmp_path / "flat.csv"),
+            "--candidates",
+            str(tmp_path / "local.csv"),
+            "--samples",
+            "200",
+            "--out",
+            str(out),
+        ]
+    )
+    text = capsys.readouterr().out
+    assert code == EXIT_OK
+    assert "Candidates: 24 on 12 scans" in text
+    assert "local.csv                energy AUC 1.000" in text
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert saved["auc_candidate"] == 1.0 and saved["difference"] > 0
+    assert saved["method"] == "percentile bootstrap resampling scans"
