@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-05
+
+### Added
+
+- `lungnodule.inference.ARCHITECTURES` and `load_architecture`: YOLOv5su,
+  YOLO26s and RT-DETR-L through Ultralytics. The detector and Eigen-CAM
+  adapters work unchanged with the new models.
+- `lungnodule.fasterrcnn`: torchvision's Faster R-CNN (ResNet-50 FPN v2,
+  COCO-pretrained) with nodule-sized anchors, trained on the same dataset with
+  early stopping on validation mAP50-95, and a detector adapter.
+- `lungnodule.detection_metrics`: COCO-style slice-level AP and mAP50-95.
+- `lungnodule.runinfo`: epochs, best epoch, training time, model size and
+  evaluation time of a run, written to `run.json`.
+- Notebook: `MODEL` setting, timed evaluation and `results/run.json` in the
+  download; run and archive names include the model.
+- Static tests of the Kaggle notebook (every code cell compiles; names and
+  defaults).
+
 ## [0.11.1] - 2026-12-02
 
 ### Added
@@ -224,6 +242,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.12.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.9.1...v0.10.0
