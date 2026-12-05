@@ -16,7 +16,9 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > paired difference +0.095, 95% CI +0.019 to +0.175). Eigen-CAM box energy
 > does not reliably separate nodules from false positives: a local map helped
 > on one run (AUC 0.686) but not on another (0.599). See [Results](#results).
-> Next: all ten LUNA16 folds.
+> Next: an [architecture comparison](#architecture-comparison-in-progress)
+> (YOLO26, RT-DETR and Faster R-CNN against the current YOLOv5), then all ten
+> LUNA16 folds.
 
 ## Background
 
@@ -261,6 +263,43 @@ lungnodule explain ... --window 4      # writes eigencam_local.csv, .json and .p
 lungnodule compare-explanations --baseline eigencam.csv --candidates eigencam_local.csv
 ```
 
+### Architecture comparison (in progress)
+
+Is the result specific to YOLOv5? The same pipeline now trains three other
+detectors, each pretrained on COCO, on the same 2.5D slices, with the same
+split, early stopping, seed setting and scan-level evaluation:
+
+| Model | Family | Trained with |
+| --- | --- | --- |
+| YOLOv5su (current) | One-stage CNN | Ultralytics |
+| YOLO26s | One-stage CNN, newest YOLO generation | Ultralytics |
+| RT-DETR-L | Transformer detector | Ultralytics |
+| Faster R-CNN (ResNet-50 FPN v2) | Two-stage CNN | torchvision, [`lungnodule.fasterrcnn`](src/lungnodule/fasterrcnn.py) |
+
+How the comparison is kept fair:
+
+- **One test set, one metric.** Every model is scored on the 88 subset-9 test
+  scans with the same CPM, and differences are tested with the paired
+  bootstrap (`lungnodule compare`).
+- **The same best-epoch rule.** Ultralytics keeps the epoch with the highest
+  validation mAP50-95; Faster R-CNN is trained with its own loop that applies
+  the same rule ([`lungnodule.detection_metrics`](src/lungnodule/detection_metrics.py))
+  and the same patience. Settings are chosen on the validation subset, never on
+  the test scans.
+- **Anchors sized for nodules.** Faster R-CNN's default anchors (32 to 512 px)
+  are larger than most nodules in a 512 px slice, so they are set to 8 to
+  128 px.
+- **Cost as well as accuracy.** Each run writes `run.json` with the model's
+  size, epochs, best epoch, training time and evaluation time per scan
+  ([`lungnodule.runinfo`](src/lungnodule/runinfo.py)).
+- **Two seeds per model,** as for the input comparison, since one run can
+  mislead (see the local Eigen-CAM result above).
+
+Two differences remain by design: each family keeps its usual augmentation
+(Ultralytics' mosaic and color changes, horizontal flips for Faster R-CNN), and
+Eigen-CAM is computed for the Ultralytics models only. Results will be added
+here as the Kaggle runs finish.
+
 ## What is implemented
 
 - **`lungnodule.froc`**: scan-level FROC curve and CPM (mean sensitivity at
@@ -283,7 +322,13 @@ lungnodule compare-explanations --baseline eigencam.csv --candidates eigencam_lo
   scans are only listed in `splits.csv`, because scan-level evaluation runs
   the detector on every slice of each test scan.
 - **`lungnodule.inference`**: runs any 2D detector over every slice of a scan,
-  with an adapter for trained Ultralytics YOLO weights.
+  with an adapter for trained Ultralytics weights (YOLO or RT-DETR) and the
+  list of architectures compared.
+- **`lungnodule.fasterrcnn`**: Faster R-CNN trained on the same dataset with
+  nodule-sized anchors, early stopping on validation mAP50-95
+  (**`lungnodule.detection_metrics`**) and a detector adapter for evaluation.
+- **`lungnodule.runinfo`**: epochs, best epoch, training time, model size and
+  evaluation time of a run, saved as `run.json`.
 - **`lungnodule.candidates`**: merges detections of the same nodule on
   neighbouring slices into one 3D candidate in world coordinates, so a nodule
   seen on five slices is not counted as four false positives.
@@ -344,12 +389,14 @@ The official script is Python 2 and does not run as is on Python 3.
 
 [`notebooks/kaggle_train.ipynb`](notebooks/kaggle_train.ipynb) runs the whole
 pipeline on a free Kaggle GPU with the `vafaeii/luna16` dataset attached: build
-the dataset, train YOLOv5s and evaluate per scan. It starts in `QUICK_RUN`
-mode, a short smoke test, before a full run. `INPUT_MODE` chooses the gray or
+the dataset, train a detector and evaluate per scan. It starts in `QUICK_RUN`
+mode, a short smoke test, before a full run. `MODEL` chooses the architecture
+(`yolov5su`, `yolo26s`, `rtdetr-l` or `fasterrcnn`), `INPUT_MODE` the gray or
 the 2.5D input, `PATIENCE` sets early stopping, `SEED` repeats a run with
 another training seed, and `EIGENCAM_WINDOW` sets the local Eigen-CAM window.
-Results are zipped as `lung_nodule_results_<input>_seed<seed>_test<subset>.zip`.
-The model is Ultralytics'
+Results are zipped as
+`lung_nodule_results_<model>_<input>_seed<seed>_test<subset>.zip`. The
+baseline model is Ultralytics'
 YOLOv5s variant with an anchor-free head, so it differs from the thesis, which
 used the original anchor-based YOLOv5s with tuned anchors.
 
@@ -435,6 +482,9 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [x] Seed setting in the notebook
 - [x] Second seed for the 2.5D input (0.846)
 - [x] Second seed for the single-slice input (0.751)
+- [x] Architecture option in the notebook (YOLOv5su, YOLO26s, RT-DETR-L, Faster R-CNN) and `run.json`
+- [ ] Architecture comparison on Kaggle, two seeds per model
+- [ ] Second stage: a 3D classifier of candidate cubes to remove false positives
 - [ ] All ten LUNA16 folds, to report a cross-validated CPM
 
 ## Data
