@@ -58,3 +58,9 @@ def test_run_info_is_written_and_downloaded(code):
     assert "write_run_info(" in text and "EVAL_SECONDS = time.perf_counter() - start" in text
     assert '"results/run.json"' in text
     assert "load_architecture(MODEL)" in text and "batch=BATCH" in text
+
+
+def test_faster_rcnn_trains_and_evaluates_with_its_own_code(code):
+    text = "\n".join(code)
+    assert text.count('if MODEL == "fasterrcnn":') == 3  # train, evaluate, skip Eigen-CAM
+    assert "train_faster_rcnn(" in text and "faster_rcnn_detector(WEIGHTS" in text
