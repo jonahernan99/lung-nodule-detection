@@ -54,3 +54,26 @@ def test_local_explainer_maps_only_the_window_around_the_center(weights):
     assert whole.shape == local.shape == (64, 64)
     with pytest.raises(ValueError, match="window"):
         ultralytics_explainer(weights, window=0)
+
+
+@pytest.mark.parametrize("config", ["yolo26n.yaml", "rtdetr-l.yaml"])
+def test_newer_architectures_load_detect_and_explain(config, tmp_path):
+    from lungnodule.inference import load_architecture, ultralytics_detector
+
+    model = load_architecture(config)
+    assert type(model).__name__ == ("RTDETR" if config.startswith("rtdetr") else "YOLO")
+    path = tmp_path / "untrained.pt"
+    model.save(str(path))
+    image = np.random.default_rng(0).integers(0, 255, (64, 64, 3), dtype=np.uint8)
+    boxes = ultralytics_detector(str(path), image_size=64, device="cpu")([image, image[:, :, 0]])
+    assert len(boxes) == 2 and all(len(box) == 5 for box in boxes[0])
+    _, cam = ultralytics_explainer(str(path), image_size=64, device="cpu")(image)
+    assert cam.shape == (64, 64)
+
+
+def test_unknown_architectures_are_rejected():
+    from lungnodule.inference import ARCHITECTURES, load_architecture
+
+    assert set(ARCHITECTURES) == {"yolov5su", "yolo26s", "rtdetr-l"}
+    with pytest.raises(ValueError, match="Unknown architecture"):
+        load_architecture("yolo99")

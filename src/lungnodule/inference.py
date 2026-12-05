@@ -5,12 +5,18 @@ by ``slice_image`` (``(H, W)`` gray or ``(H, W, 3)`` stacked, channels in RGB
 order), and returns, for each slice, a list of ``(x_center, y_center, width,
 height, confidence)`` boxes in pixels. Keeping that interface small means the
 pipeline can be tested with a fake detector and used with any model;
-``ultralytics_detector`` adapts a trained Ultralytics YOLO model.
+``ultralytics_detector`` adapts a trained Ultralytics model (YOLO or RT-DETR).
+
+``ARCHITECTURES`` lists the Ultralytics models compared in this project, and
+``load_architecture`` builds one for training: a one-stage CNN from two YOLO
+generations and a transformer detector, all trained with the same data,
+input, early stopping and evaluation.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
 import numpy as np
 
@@ -61,6 +67,33 @@ def to_model_input(image: np.ndarray) -> np.ndarray:
     if image.ndim == 3 and image.shape[2] == 3:
         return np.ascontiguousarray(image[:, :, ::-1])
     raise ValueError(f"Expected an (H, W) or (H, W, 3) image, got shape {image.shape}")
+
+
+#: Architecture name -> pretrained weights (COCO), as the notebook's ``MODEL`` setting.
+ARCHITECTURES = {
+    "yolov5su": "yolov5su.pt",  # YOLOv5s with Ultralytics' anchor-free head: the baseline
+    "yolo26s": "yolo26s.pt",  # the newest YOLO generation in Ultralytics 8.4
+    "rtdetr-l": "rtdetr-l.pt",  # RT-DETR: a transformer detector
+}
+
+
+def load_architecture(name: str):
+    """An Ultralytics model ready to train: ``name`` from ``ARCHITECTURES``, or a .pt/.yaml path.
+
+    RT-DETR has its own class in Ultralytics; YOLO models of every generation
+    load with ``YOLO``.
+    """
+    try:
+        from ultralytics import RTDETR, YOLO
+    except ImportError as exc:  # pragma: no cover - depends on optional extra
+        raise ImportError(
+            "Training a model requires: pip install 'lung-nodule-detection[train]'"
+        ) from exc
+    source = ARCHITECTURES.get(name, name)
+    if not source.endswith((".pt", ".yaml")):
+        raise ValueError(f"Unknown architecture {name!r}; choose from {sorted(ARCHITECTURES)}")
+    model_class = RTDETR if Path(source).name.startswith("rtdetr") else YOLO
+    return model_class(source)
 
 
 def ultralytics_detector(
