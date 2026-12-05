@@ -1,0 +1,60 @@
+"""Static checks on the Kaggle notebook, which only runs on a GPU with the LUNA16 data."""
+
+import ast
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+NOTEBOOK = Path(__file__).resolve().parents[1] / "notebooks" / "kaggle_train.ipynb"
+
+
+@pytest.fixture(scope="module")
+def code():
+    cells = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
+    sources = ["".join(cell["source"]) for cell in cells if cell["cell_type"] == "code"]
+    # Shell lines ("!pip install ...") are notebook syntax, not Python.
+    return [
+        "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("!"))
+        for source in sources
+    ]
+
+
+def test_every_code_cell_is_valid_python(code):
+    for index, source in enumerate(code):
+        compile(source, f"cell {index}", "exec")
+
+
+def settings(code):
+    """The constants assigned in the settings cell."""
+    cell = next(source for source in code if "QUICK_RUN =" in source)
+    values = {}
+    for node in ast.parse(cell).body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant):
+            values[node.targets[0].id] = node.value.value
+    return values
+
+
+def test_default_settings_are_a_quick_baseline_run(code):
+    values = settings(code)
+    assert values["QUICK_RUN"] is True
+    assert values["INPUT_MODE"] in {"gray", "stack"}
+    from lungnodule.inference import ARCHITECTURES
+
+    assert values["MODEL"] in ARCHITECTURES
+    assert values["MODEL"] == "yolov5su"
+
+
+def test_run_name_and_archive_identify_the_model_input_and_seed(code):
+    text = "\n".join(code)
+    assert 'RUN_NAME = f"nodules-{MODEL}-{INPUT_MODE}-seed{SEED}-test{TEST_SUBSET}"' in text
+    archive = re.search(r'archive_path = WORK / f"(.+?)"', text).group(1)
+    assert all(part in archive for part in ("{MODEL}", "{INPUT_MODE}", "{SEED}", "{TEST_SUBSET}"))
+
+
+def test_run_info_is_written_and_downloaded(code):
+    text = "\n".join(code)
+    assert "write_run_info(" in text and "EVAL_SECONDS = time.perf_counter() - start" in text
+    assert '"results/run.json"' in text
+    assert "load_architecture(MODEL)" in text and "batch=BATCH" in text
