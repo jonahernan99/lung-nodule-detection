@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.1] - 2026-12-06
+
+### Added
+
+- First architecture comparison run: YOLO26s on the 2.5D input, seed 0, in
+  `results/luna16-subset9-yolo26s-stack/`. CPM 0.872 (95% CI 0.814-0.929),
+  re-scored offline with the port of the official algorithm; +0.011 over
+  YOLOv5su seed 0 (paired 95% CI -0.025 to +0.044).
+- `scripts/architecture_table.py` builds the README's architecture table from
+  the `summary.json` files, and a test fails if the README differs.
+- Model size and training time recorded in the summaries of the two YOLOv5su
+  2.5D runs, taken from their `results.csv`.
+
 ## [0.12.0] - 2026-12-05
 
 ### Added
@@ -242,6 +255,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.12.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.10.0...v0.11.0
