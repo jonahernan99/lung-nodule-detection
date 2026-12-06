@@ -7,7 +7,7 @@
 **An independent reimplementation of my B.Eng. thesis on detecting lung nodules
 in CT scans, rebuilt with a stricter, scan-level evaluation.**
 
-> **Status:** five full training runs done. With a [2.5D input](#25d-input-experiment)
+> **Status:** six full training runs done. With a [2.5D input](#25d-input-experiment)
 > that stacks neighbouring slices, the detector reaches a **CPM of 0.861**
 > (95% CI 0.802–0.920) on 88 held-out LUNA16 scans with false positives counted
 > per scan, up from 0.747 with single slices (paired difference +0.114, 95% CI
@@ -16,9 +16,10 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > paired difference +0.095, 95% CI +0.019 to +0.175). Eigen-CAM box energy
 > does not reliably separate nodules from false positives: a local map helped
 > on one run (AUC 0.686) but not on another (0.599). See [Results](#results).
-> Next: an [architecture comparison](#architecture-comparison-in-progress)
-> (YOLO26, RT-DETR and Faster R-CNN against the current YOLOv5), then all ten
-> LUNA16 folds.
+> In progress: an [architecture comparison](#architecture-comparison-in-progress)
+> on the 2.5D input. YOLO26s scores 0.872 on its first seed, a gain over
+> YOLOv5su within run-to-run variation (+0.011, paired 95% CI -0.025 to
+> +0.044). Faster R-CNN and RT-DETR are next, then all ten LUNA16 folds.
 
 ## Background
 
