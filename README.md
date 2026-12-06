@@ -297,8 +297,35 @@ How the comparison is kept fair:
 
 Two differences remain by design: each family keeps its usual augmentation
 (Ultralytics' mosaic and color changes, horizontal flips for Faster R-CNN), and
-Eigen-CAM is computed for the Ultralytics models only. Results will be added
-here as the Kaggle runs finish.
+Eigen-CAM is computed for the Ultralytics models only.
+
+**Results so far** (2.5D input, 88 test scans; the table is generated from the
+result files by [`scripts/architecture_table.py`](scripts/architecture_table.py),
+and a test fails if it drifts from them):
+
+| Model | Seed | Sensitivity at 1/8 FP | at 1 FP | **CPM** (95% CI) | Parameters | Epochs (best) | Training | Evaluation per scan |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| YOLOv5su | 0 | 0.714 | 0.876 | 0.861 (0.802–0.920) | 9.2 M | 81 (61) | 1.7 h (77 s/epoch) | – |
+| YOLOv5su | 1 | 0.629 | 0.895 | 0.846 (0.775–0.907) | 9.2 M | 71 (51) | 1.5 h (78 s/epoch) | – |
+| YOLO26s | 0 | 0.695 | 0.905 | 0.872 (0.814–0.929) | 10.0 M | 68 (48) | 1.9 h (99 s/epoch) | 4.7 s |
+
+- **YOLO26s, seed 0, reaches a CPM of 0.872**, the highest so far, but the
+  gain over YOLOv5su is within the run-to-run variation: +0.011 against
+  YOLOv5su seed 0 (paired 95% CI -0.025 to +0.044) and +0.026 against seed 1
+  (-0.013 to +0.069), while the two YOLOv5su seeds already differ by 0.015
+  ([`summary.json`](results/luna16-subset9-yolo26s-stack/summary.json)). Its
+  second seed will show whether the gap holds.
+- It finds 104 of the 105 nodules at some confidence (YOLOv5su: 101 and 103)
+  and the most at 1 false positive per scan (0.905), but small nodules show no
+  clear difference: 37 of the 45 under 6 mm at 1 false positive per scan,
+  against 36 and 35.
+- **Cost:** 9% more parameters and about 28% more training time per epoch
+  (99 vs. 77–78 s). It reached its best epoch sooner (48, against 61 and 51),
+  so the whole run took 1.9 h against 1.7 and 1.5 h. Kaggle does not record
+  which GPU a session used, so times compare only roughly.
+- Eigen-CAM box energy does not separate nodules from false positives on
+  YOLO26s either (AUC 0.563 whole slice, 0.570 local), in line with the
+  negative result above.
 
 ## What is implemented
 
