@@ -1,0 +1,144 @@
+{
+  "description": "YOLO26s on the 2.5D input, seed 0: first run of the architecture comparison (lungnodule 0.12.0 notebook, QUICK_RUN = False)",
+  "date": "2026-12-06",
+  "data": {
+    "dataset": "LUNA16 (Kaggle: vafaeii/luna16)",
+    "train_subsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation_subset": 8,
+    "test_subset": 9
+  },
+  "input": {
+    "mode": "stack",
+    "stack_mm": 2.0,
+    "window": [
+      -600.0,
+      1500.0
+    ]
+  },
+  "model": {
+    "architecture": "yolo26s",
+    "weights": "yolo26s.pt (Ultralytics YOLO26s, COCO-pretrained)",
+    "parameters": 10009784,
+    "image_size": 512,
+    "epochs": 100,
+    "patience": 20,
+    "epochs_run": 68,
+    "best_epoch": 48,
+    "best_validation_map50_95": 0.47305,
+    "batch": 16,
+    "seed": 0,
+    "deterministic": true,
+    "hsv_h": 0.0,
+    "hsv_s": 0.0,
+    "evaluated_checkpoint": "best.pt (best validation fitness)"
+  },
+  "cost": {
+    "train_seconds": 6716.74,
+    "seconds_per_epoch": 98.8,
+    "eval_seconds": 417.4,
+    "eval_seconds_per_scan": 4.74,
+    "note": "Kaggle GPU sessions; the GPU model is not recorded, so times compare only roughly between runs"
+  },
+  "test": {
+    "scans": 88,
+    "nodules": 105,
+    "candidates": 2495,
+    "found_nodules": 104,
+    "false_positives": 1870,
+    "fp_rates": [
+      0.125,
+      0.25,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "sensitivities": [
+      0.6952380952380952,
+      0.8285714285714286,
+      0.8666666666666667,
+      0.9047619047619048,
+      0.9142857142857143,
+      0.9428571428571428,
+      0.9523809523809523
+    ],
+    "cpm": 0.872108843537415,
+    "cpm_interval": {
+      "lower": 0.8144189403535198,
+      "upper": 0.9285894660894661,
+      "confidence": 0.95,
+      "samples": 1000
+    }
+  },
+  "comparisons": {
+    "with_yolov5su_stack_seed0": {
+      "baseline": "results/luna16-subset9-stack (YOLOv5su, 2.5D input, seed 0)",
+      "cpm_difference": 0.010884353741496544,
+      "paired_interval": {
+        "lower": -0.02451078303661895,
+        "upper": 0.043652818270165164,
+        "confidence": 0.95,
+        "samples": 1000
+      },
+      "share_of_draws_not_better": 0.312
+    },
+    "with_yolov5su_stack_seed1": {
+      "baseline": "results/luna16-subset9-stack-seed1 (YOLOv5su, 2.5D input, seed 1)",
+      "cpm_difference": 0.025850340136054473,
+      "paired_interval": {
+        "lower": -0.0134821070138213,
+        "upper": 0.06926991926991925,
+        "confidence": 0.95,
+        "samples": 1000
+      },
+      "share_of_draws_not_better": 0.116
+    },
+    "method": "paired bootstrap over the same 88 test scans (lungnodule compare, seed 0)"
+  },
+  "eigencam": {
+    "candidates": 200,
+    "scans": 75,
+    "nodules": 87,
+    "false_positives": 29,
+    "whole_slice_auc": 0.5630202140309156,
+    "whole_slice_interval": [
+      0.44229666666666667,
+      0.6777131109022556
+    ],
+    "local_auc": 0.5703527546571542,
+    "local_interval": [
+      0.4474069895432031,
+      0.6866649517653821
+    ],
+    "local_window_cells": 4,
+    "difference": 0.0073325406262385595,
+    "paired_interval": [
+      -0.054799661059640334,
+      0.0702824373045291
+    ],
+    "share_of_draws_not_better": 0.405,
+    "method": "AUC of box energy, nodules vs false positives among the top 200 candidates; percentile bootstrap resampling scans (lungnodule compare-explanations)"
+  },
+  "verification": "Re-scored offline with lungnodule score and with the Python 3 port of the official LUNA16 algorithm (tests/test_froc_official.py): CPM 0.8721 in both, identical to the Kaggle run.",
+  "files": {
+    "candidates.csv": "The run's 2,495 candidates in the LUNA16 submission format",
+    "froc.png": "Scan-level FROC curve",
+    "training_curves.png": "Ultralytics training and validation curves (68 epochs, early stopping)",
+    "run.json": "Run record written by the notebook: size, epochs, best epoch, training and evaluation time",
+    "test_scans.txt": "Series UIDs of the 88 test scans (LUNA16 subset 9)",
+    "by_size.json": "Detected nodules by size at 0.125, 1 and 8 false positives per scan",
+    "comparison_with_yolov5su_stack.json, comparison_with_yolov5su_stack_seed1.json": "Paired CPM comparisons with YOLOv5su on the same input (lungnodule compare)",
+    "eigencam.*, eigencam_local.*": "Whole-slice and local Eigen-CAM reports for the top 200 candidates",
+    "eigencam_comparison.json": "Paired comparison of the two maps (lungnodule compare-explanations)"
+  }
+}
