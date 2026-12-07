@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.2] - 2026-12-06
+
+### Added
+
+- YOLO26s on the 2.5D input with seed 1, in
+  `results/luna16-subset9-yolo26s-stack-seed1/`: CPM 0.863 (95% CI
+  0.801-0.914), re-scored offline with the port of the official algorithm.
+  Over two seeds each, YOLO26s (mean 0.867) is not detectably better than
+  YOLOv5su (0.854): paired differences seed for seed +0.011 and +0.016, both
+  intervals including zero.
+
 ## [0.12.1] - 2026-12-06
 
 ### Added
@@ -255,6 +266,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.12.2]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.11.0...v0.11.1
