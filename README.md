@@ -7,7 +7,7 @@
 **An independent reimplementation of my B.Eng. thesis on detecting lung nodules
 in CT scans, rebuilt with a stricter, scan-level evaluation.**
 
-> **Status:** six full training runs done. With a [2.5D input](#25d-input-experiment)
+> **Status:** seven full training runs done. With a [2.5D input](#25d-input-experiment)
 > that stacks neighbouring slices, the detector reaches a **CPM of 0.861**
 > (95% CI 0.802–0.920) on 88 held-out LUNA16 scans with false positives counted
 > per scan, up from 0.747 with single slices (paired difference +0.114, 95% CI
@@ -17,9 +17,9 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > does not reliably separate nodules from false positives: a local map helped
 > on one run (AUC 0.686) but not on another (0.599). See [Results](#results).
 > In progress: an [architecture comparison](#architecture-comparison-in-progress)
-> on the 2.5D input. YOLO26s scores 0.872 on its first seed, a gain over
-> YOLOv5su within run-to-run variation (+0.011, paired 95% CI -0.025 to
-> +0.044). Faster R-CNN and RT-DETR are next, then all ten LUNA16 folds.
+> on the 2.5D input. Over two seeds each, the newest YOLO (YOLO26s, mean CPM
+> 0.867) is not detectably better than YOLOv5su (0.854). Faster R-CNN and
+> RT-DETR are next, then all ten LUNA16 folds.
 
 ## Background
 
@@ -309,24 +309,31 @@ and a test fails if it drifts from them):
 | YOLOv5su | 0 | 0.714 | 0.876 | 0.861 (0.802–0.920) | 9.2 M | 81 (61) | 1.7 h (77 s/epoch) | – |
 | YOLOv5su | 1 | 0.629 | 0.895 | 0.846 (0.775–0.907) | 9.2 M | 71 (51) | 1.5 h (78 s/epoch) | – |
 | YOLO26s | 0 | 0.695 | 0.905 | 0.872 (0.814–0.929) | 10.0 M | 68 (48) | 1.9 h (99 s/epoch) | 4.7 s |
+| YOLO26s | 1 | 0.686 | 0.895 | 0.863 (0.801–0.914) | 10.0 M | 60 (40) | 1.7 h (103 s/epoch) | 4.7 s |
 
-- **YOLO26s, seed 0, reaches a CPM of 0.872**, the highest so far, but the
-  gain over YOLOv5su is within the run-to-run variation: +0.011 against
-  YOLOv5su seed 0 (paired 95% CI -0.025 to +0.044) and +0.026 against seed 1
-  (-0.013 to +0.069), while the two YOLOv5su seeds already differ by 0.015
-  ([`summary.json`](results/luna16-subset9-yolo26s-stack/summary.json)). Its
-  second seed will show whether the gap holds.
-- It finds 104 of the 105 nodules at some confidence (YOLOv5su: 101 and 103)
-  and the most at 1 false positive per scan (0.905), but small nodules show no
-  clear difference: 37 of the 45 under 6 mm at 1 false positive per scan,
-  against 36 and 35.
-- **Cost:** 9% more parameters and about 28% more training time per epoch
-  (99 vs. 77–78 s). It reached its best epoch sooner (48, against 61 and 51),
-  so the whole run took 1.9 h against 1.7 and 1.5 h. Kaggle does not record
-  which GPU a session used, so times compare only roughly.
+- **YOLO26s and YOLOv5su are not detectably different.** With two seeds each,
+  YOLO26s averages a CPM of 0.867 and YOLOv5su 0.854. Compared seed for seed
+  on the same 88 scans, YOLO26s is ahead by +0.011 (paired 95% CI -0.025 to
+  +0.044) and +0.016 (-0.027 to +0.057), smaller than the spread between
+  seeds of one model (0.015 for YOLOv5su, 0.010 for YOLO26s). Seed 0's 0.872
+  was the better draw of two, not a new level
+  ([seed 0](results/luna16-subset9-yolo26s-stack/summary.json),
+  [seed 1](results/luna16-subset9-yolo26s-stack-seed1/summary.json)).
+- Both YOLO26s runs find 104 of the 105 nodules at some confidence
+  (YOLOv5su: 101 and 103), but small nodules show no difference: 37 and 36 of
+  the 45 under 6 mm at 1 false positive per scan, against 36 and 35.
+- **Cost:** 9% more parameters and about 30% more training time per epoch
+  (99 and 103 s vs. 77 and 78 s). YOLO26s reached its best epoch sooner (48
+  and 40, against 61 and 51), so whole runs took about as long (1.9 and 1.7 h
+  against 1.7 and 1.5 h). Kaggle does not record which GPU a session used, so
+  times compare only roughly.
+- **For this task the newer generation buys nothing measurable**: the 2.5D
+  input (+0.114 CPM) matters far more than the choice between these two YOLO
+  versions. The next runs test whether a different design, a two-stage
+  detector (Faster R-CNN) or a transformer (RT-DETR), changes that.
 - Eigen-CAM box energy does not separate nodules from false positives on
-  YOLO26s either (AUC 0.563 whole slice, 0.570 local), in line with the
-  negative result above.
+  YOLO26s either (AUC 0.563 and 0.540 whole slice, 0.570 and 0.574 local), in
+  line with the negative result above.
 
 ## What is implemented
 
