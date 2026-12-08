@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.3] - 2026-12-08
+
+### Added
+
+- Faster R-CNN on the 2.5D input, seed 0, in
+  `results/luna16-subset9-fasterrcnn-stack/`: CPM 0.756 (95% CI 0.688-0.822),
+  re-scored offline with the port of the official algorithm. It is below every
+  YOLO run by 0.090 to 0.116 (all paired intervals below zero), with 4.3 times
+  YOLO26s's parameters and about 5 times its evaluation time per scan.
+- Training curves of the Faster R-CNN run drawn from its per-epoch history.
+
 ## [0.12.2] - 2026-12-06
 
 ### Added
@@ -266,6 +277,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.12.3]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.11.1...v0.12.0
