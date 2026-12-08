@@ -1,0 +1,141 @@
+{
+  "description": "Faster R-CNN on the 2.5D input, seed 0: architecture comparison (lungnodule 0.12 notebook, QUICK_RUN = False)",
+  "date": "2026-12-08",
+  "data": {
+    "dataset": "LUNA16 (Kaggle: vafaeii/luna16)",
+    "train_subsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation_subset": 8,
+    "test_subset": 9
+  },
+  "input": {
+    "mode": "stack",
+    "stack_mm": 2.0,
+    "window": [
+      -600.0,
+      1500.0
+    ]
+  },
+  "model": {
+    "architecture": "fasterrcnn",
+    "weights": "torchvision fasterrcnn_resnet50_fpn_v2, COCO-pretrained, anchors 8-128 px, two classes (lungnodule.fasterrcnn)",
+    "parameters": 43256153,
+    "image_size": 512,
+    "epochs": 100,
+    "patience": 20,
+    "epochs_run": 30,
+    "best_epoch": 10,
+    "best_validation_map50_95": 0.39906,
+    "batch": 16,
+    "seed": 0,
+    "optimizer": "SGD, learning rate 0.01, momentum 0.9, weight decay 1e-4, cosine schedule, mixed precision",
+    "augmentation": "horizontal flip",
+    "evaluated_checkpoint": "best.pt (best validation mAP50-95)"
+  },
+  "cost": {
+    "train_seconds": 22502.21,
+    "seconds_per_epoch": 750.1,
+    "eval_seconds": 2192.6,
+    "eval_seconds_per_scan": 24.92,
+    "note": "Kaggle GPU sessions; the GPU model is not recorded, so times compare only roughly between runs"
+  },
+  "test": {
+    "scans": 88,
+    "nodules": 105,
+    "candidates": 6126,
+    "found_nodules": 100,
+    "false_positives": 5499,
+    "fp_rates": [
+      0.125,
+      0.25,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "sensitivities": [
+      0.6095238095238096,
+      0.6571428571428571,
+      0.7428571428571429,
+      0.780952380952381,
+      0.8095238095238095,
+      0.819047619047619,
+      0.8761904761904762
+    ],
+    "cpm": 0.7564625850340134,
+    "cpm_interval": {
+      "lower": 0.6876571063207892,
+      "upper": 0.8221965091645944,
+      "confidence": 0.95,
+      "samples": 1000
+    }
+  },
+  "comparisons": {
+    "with_yolo26s_stack_seed0": {
+      "baseline": "results/luna16-subset9-yolo26s-stack (YOLO26s, 2.5D input, seed 0)",
+      "cpm_difference": -0.1156462585034016,
+      "paired_interval": {
+        "lower": -0.17741996119330591,
+        "upper": -0.057125220458553824,
+        "confidence": 0.95,
+        "samples": 1000
+      },
+      "share_of_draws_not_better": 1.0
+    },
+    "with_yolo26s_stack_seed1": {
+      "baseline": "results/luna16-subset9-yolo26s-stack-seed1 (YOLO26s, 2.5D input, seed 1)",
+      "cpm_difference": -0.10612244897959211,
+      "paired_interval": {
+        "lower": -0.16038980355018076,
+        "upper": -0.04001025757921138,
+        "confidence": 0.95,
+        "samples": 1000
+      },
+      "share_of_draws_not_better": 0.999
+    },
+    "with_yolov5su_stack_seed0": {
+      "baseline": "results/luna16-subset9-stack (YOLOv5su, 2.5D input, seed 0)",
+      "cpm_difference": -0.10476190476190506,
+      "paired_interval": {
+        "lower": -0.16725008778326977,
+        "upper": -0.04183179363591742,
+        "confidence": 0.95,
+        "samples": 1000
+      },
+      "share_of_draws_not_better": 0.999
+    },
+    "with_yolov5su_stack_seed1": {
+      "baseline": "results/luna16-subset9-stack-seed1 (YOLOv5su, 2.5D input, seed 1)",
+      "cpm_difference": -0.08979591836734713,
+      "paired_interval": {
+        "lower": -0.16056287030941419,
+        "upper": -0.018752228163992767,
+        "confidence": 0.95,
+        "samples": 1000
+      },
+      "share_of_draws_not_better": 0.99
+    },
+    "method": "paired bootstrap over the same 88 test scans (lungnodule compare, seed 0)"
+  },
+  "eigencam": "Not computed: the Eigen-CAM adapter is for the Ultralytics models only",
+  "verification": "Re-scored offline with lungnodule score and with the Python 3 port of the official LUNA16 algorithm (tests/test_froc_official.py): CPM 0.7565 in both, identical to the Kaggle run.",
+  "files": {
+    "candidates.csv": "The run's 6,126 candidates in the LUNA16 submission format",
+    "froc.png": "Scan-level FROC curve",
+    "training_history.csv": "Per-epoch training loss and validation mAP50/mAP50-95 (results.csv of the run)",
+    "training_curves.png": "Training loss and validation mAP50-95 by epoch, drawn from training_history.csv",
+    "run.json": "Run record written by the notebook: size, epochs, best epoch, training and evaluation time",
+    "test_scans.txt": "Series UIDs of the 88 test scans (LUNA16 subset 9)",
+    "by_size.json": "Detected nodules by size at 0.125, 1 and 8 false positives per scan",
+    "comparison_with_*.json": "Paired CPM comparisons with the other 2.5D runs (lungnodule compare)"
+  }
+}

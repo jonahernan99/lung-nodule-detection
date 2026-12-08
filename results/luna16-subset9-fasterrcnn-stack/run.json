@@ -1,0 +1,17 @@
+{
+  "model": "fasterrcnn",
+  "input_mode": "stack",
+  "seed": 0,
+  "epochs_run": 30,
+  "best_epoch": 10,
+  "best_fitness": 0.39906,
+  "train_seconds": 22502.21,
+  "parameters": 43256153,
+  "eval_seconds": 2192.6,
+  "test_scans": 88,
+  "eval_seconds_per_scan": 24.92,
+  "batch": 16,
+  "max_epochs": 100,
+  "patience": 20,
+  "quick_run": false
+}
