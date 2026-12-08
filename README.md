@@ -7,7 +7,7 @@
 **An independent reimplementation of my B.Eng. thesis on detecting lung nodules
 in CT scans, rebuilt with a stricter, scan-level evaluation.**
 
-> **Status:** seven full training runs done. With a [2.5D input](#25d-input-experiment)
+> **Status:** eight full training runs done. With a [2.5D input](#25d-input-experiment)
 > that stacks neighbouring slices, the detector reaches a **CPM of 0.861**
 > (95% CI 0.802–0.920) on 88 held-out LUNA16 scans with false positives counted
 > per scan, up from 0.747 with single slices (paired difference +0.114, 95% CI
@@ -18,8 +18,9 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > on one run (AUC 0.686) but not on another (0.599). See [Results](#results).
 > In progress: an [architecture comparison](#architecture-comparison-in-progress)
 > on the 2.5D input. Over two seeds each, the newest YOLO (YOLO26s, mean CPM
-> 0.867) is not detectably better than YOLOv5su (0.854). Faster R-CNN and
-> RT-DETR are next, then all ten LUNA16 folds.
+> 0.867) is not detectably better than YOLOv5su (0.854); a two-stage Faster
+> R-CNN is clearly worse (0.756 on its first seed) and four times larger.
+> RT-DETR is next, then all ten LUNA16 folds.
 
 ## Background
 
@@ -310,6 +311,7 @@ and a test fails if it drifts from them):
 | YOLOv5su | 1 | 0.629 | 0.895 | 0.846 (0.775–0.907) | 9.2 M | 71 (51) | 1.5 h (78 s/epoch) | – |
 | YOLO26s | 0 | 0.695 | 0.905 | 0.872 (0.814–0.929) | 10.0 M | 68 (48) | 1.9 h (99 s/epoch) | 4.7 s |
 | YOLO26s | 1 | 0.686 | 0.895 | 0.863 (0.801–0.914) | 10.0 M | 60 (40) | 1.7 h (103 s/epoch) | 4.7 s |
+| Faster R-CNN | 0 | 0.610 | 0.781 | 0.756 (0.688–0.822) | 43.3 M | 30 (10) | 6.3 h (750 s/epoch) | 24.9 s |
 
 - **YOLO26s and YOLOv5su are not detectably different.** With two seeds each,
   YOLO26s averages a CPM of 0.867 and YOLOv5su 0.854. Compared seed for seed
@@ -334,6 +336,30 @@ and a test fails if it drifts from them):
 - Eigen-CAM box energy does not separate nodules from false positives on
   YOLO26s either (AUC 0.563 and 0.540 whole slice, 0.570 and 0.574 local), in
   line with the negative result above.
+- **Faster R-CNN is clearly worse: CPM 0.756** on its first seed, below every
+  YOLO run by 0.090 to 0.116, and every paired 95% interval lies below zero
+  (against YOLOv5su seed 0: -0.105, -0.167 to -0.042)
+  ([`summary.json`](results/luna16-subset9-fasterrcnn-stack/summary.json)).
+  The validation subset had already shown it (best mAP50-95 0.399 against
+  0.467 to 0.477 for the YOLO runs), so this is not a test-set accident.
+- Where it loses: it ranks small nodules about as well as the YOLO models
+  (24 of the 45 under 6 mm at 1/8 false positive per scan), but misses larger
+  ones: at 1 false positive per scan it finds 25 of 34 nodules of 6 to 10 mm
+  and 18 of 20 of 10 to 20 mm, against 30 to 33 and all 20 for every YOLO
+  run, and it produces many more candidates (6,126, against 2,222 to 3,228).
+- **It is also the most expensive**: 4.3 times the parameters of YOLO26s
+  (43.3 M), 750 s per epoch, and 24.9 s to evaluate a scan against 4.7 s for
+  YOLO26s.
+  It peaked at epoch 10 and stopped at 30.
+- **Caveat: this compares standard recipes, not tuned ones.** Ultralytics'
+  training recipe (mosaic and scale augmentation, tuned schedules) has been
+  refined on many detection tasks; the Faster R-CNN here uses torchvision's
+  usual settings with horizontal flips only, and its early peak suggests it
+  overfits. A tuned Faster R-CNN might close part of the gap, but any tuning
+  would have to be chosen on the validation subset. Its second seed is
+  running.
+
+![Faster R-CNN training loss and validation mAP50-95 by epoch](results/luna16-subset9-fasterrcnn-stack/training_curves.png)
 
 ## What is implemented
 
