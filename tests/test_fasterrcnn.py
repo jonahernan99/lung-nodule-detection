@@ -9,12 +9,14 @@ Image = pytest.importorskip("PIL.Image")
 
 from lungnodule.fasterrcnn import (  # noqa: E402
     ANCHOR_SIZES,
+    STATE_FILE,
     SliceDataset,
     build_faster_rcnn,
     faster_rcnn_detector,
     image_tensor,
     read_labels,
     train_faster_rcnn,
+    training_status,
 )
 from lungnodule.runinfo import read_training_history  # noqa: E402
 
@@ -122,3 +124,62 @@ def test_training_writes_ultralytics_style_results_and_a_usable_detector(dataset
 def test_training_arguments_are_checked(dataset, tmp_path):
     with pytest.raises(ValueError):
         train_faster_rcnn(dataset, tmp_path / "run", epochs=0, pretrained=False, device="cpu")
+    with pytest.raises(ValueError):
+        train_faster_rcnn(dataset, tmp_path / "run", max_hours=0, pretrained=False, device="cpu")
+
+
+SMALL = {"patience": 5, "batch": 4, "image_size": SIZE, "pretrained": False, "device": "cpu"}
+
+
+def _rows(run):
+    """results.csv without the time column, which differs between runs."""
+    lines = (run / "results.csv").read_text(encoding="utf-8").splitlines()
+    return [line.split(",", 2)[0] + "," + line.split(",", 2)[2] for line in lines]
+
+
+def test_a_paused_and_resumed_run_matches_an_uninterrupted_one(dataset, tmp_path):
+    whole = tmp_path / "whole"
+    train_faster_rcnn(dataset, whole, epochs=3, workers=0, **SMALL)
+    assert training_status(whole) == {
+        "finished": True,
+        "stopped": "epochs",
+        "epoch": 3,
+        "best_epoch": training_status(whole)["best_epoch"],
+    }
+
+    # A budget no epoch fits in pauses after the first epoch, keeping the full state.
+    first = tmp_path / "first"
+    train_faster_rcnn(dataset, first, epochs=3, workers=0, max_hours=1e-9, **SMALL)
+    assert training_status(first)["finished"] is False
+    assert training_status(first)["stopped"] == "time" and training_status(first)["epoch"] == 1
+    assert (first / "weights" / STATE_FILE).exists()
+
+    # The second session continues in a new folder, as on Kaggle (the input is read-only).
+    second = tmp_path / "second"
+    train_faster_rcnn(dataset, second, epochs=3, workers=0, resume_from=first, **SMALL)
+    assert training_status(second)["finished"] is True
+    assert not (second / "weights" / STATE_FILE).exists()
+    assert _rows(second) == _rows(whole)
+    times = [float(line.split(",")[1]) for line in _rows_with_time(second)]
+    assert times == sorted(times)  # training time keeps counting across sessions
+    resumed = torch.load(second / "weights" / "last.pt", weights_only=True)["model"]
+    uninterrupted = torch.load(whole / "weights" / "last.pt", weights_only=True)["model"]
+    assert all(torch.equal(resumed[name], uninterrupted[name]) for name in uninterrupted)
+
+
+def _rows_with_time(run):
+    return (run / "results.csv").read_text(encoding="utf-8").splitlines()[1:]
+
+
+def test_resuming_needs_a_paused_run_with_the_same_settings(dataset, tmp_path):
+    paused = tmp_path / "paused"
+    train_faster_rcnn(dataset, paused, epochs=3, workers=0, max_hours=1e-9, **SMALL)
+    with pytest.raises(ValueError, match="same settings"):
+        train_faster_rcnn(
+            dataset, tmp_path / "other", epochs=4, workers=0, resume_from=paused, **SMALL
+        )
+    with pytest.raises(FileNotFoundError):
+        train_faster_rcnn(
+            dataset, tmp_path / "x", epochs=3, workers=0, resume_from=tmp_path / "none", **SMALL
+        )
+    assert training_status(tmp_path / "none") is None

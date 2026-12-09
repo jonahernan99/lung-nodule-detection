@@ -29,7 +29,9 @@ becomes three equal channels, a stacked slice keeps ``z - k``, ``z``, ``z + k``.
 from __future__ import annotations
 
 import csv
+import json
 import random
+import shutil
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -42,6 +44,11 @@ from lungnodule.inference import Box, Detector
 ANCHOR_SIZES = ((8,), (16,), (32,), (64,), (128,))
 ASPECT_RATIOS = ((0.5, 1.0, 2.0),) * len(ANCHOR_SIZES)
 RESULTS_COLUMNS = ("epoch", "time", "train/loss", "metrics/mAP50(B)", "metrics/mAP50-95(B)")
+#: Under ``weights/``: everything needed to continue a paused run (model, optimizer, schedule,
+#: random generators). Removed once training finishes.
+STATE_FILE = "state.pt"
+#: Under the run folder: whether training finished or paused, see ``training_status``.
+STATUS_FILE = "training_state.json"
 
 
 def _torch():
@@ -190,20 +197,45 @@ def train_faster_rcnn(
     device: str | None = None,
     workers: int = 2,
     progress: Callable[[dict], None] | None = None,
+    max_hours: float | None = None,
+    resume_from: str | Path | None = None,
 ) -> Path:
     """Train on ``<dataset>/train``, validate on ``<dataset>/val``, return the path of ``best.pt``.
 
     Writes ``results.csv`` (one row per epoch), ``weights/best.pt`` and
     ``weights/last.pt`` under ``out_dir``. SGD with momentum and a cosine
     learning-rate schedule; mixed precision on a GPU.
+
+    Training can be split across sessions, for hosts that stop a job after a
+    fixed time (Kaggle: 12 hours). With ``max_hours``, training pauses after
+    the last epoch that fits in that many hours of this session, saving the
+    full training state; ``resume_from`` (the ``out_dir`` of the paused run)
+    continues from it with the same schedule, as if never stopped.
+    ``training_status`` tells a paused run from a finished one.
     """
     torch, _ = _torch()
     if epochs < 1 or patience < 1 or batch < 1:
         raise ValueError("epochs, patience and batch must be at least 1")
+    if max_hours is not None and max_hours <= 0:
+        raise ValueError("max_hours must be positive")
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     _seed_everything(seed)
     dataset_dir, out_dir = Path(dataset_dir), Path(out_dir)
     weights_dir = out_dir / "weights"
+    recipe = {
+        "epochs": epochs,
+        "patience": patience,
+        "batch": batch,
+        "learning_rate": learning_rate,
+        "seed": seed,
+        "image_size": image_size,
+    }
+    if resume_from is not None:
+        resume_from = Path(resume_from)
+        if not (resume_from / "weights" / STATE_FILE).exists():
+            raise FileNotFoundError(f"No paused training to resume in {resume_from}")
+        if resume_from.resolve() != out_dir.resolve():
+            shutil.copytree(resume_from, out_dir, dirs_exist_ok=True)
     weights_dir.mkdir(parents=True, exist_ok=True)
 
     train_set = SliceDataset(dataset_dir / "train", flip=True)
@@ -227,10 +259,34 @@ def train_faster_rcnn(
     config = {"image_size": image_size, "anchor_sizes": ANCHOR_SIZES, "seed": seed}
 
     results = out_dir / "results.csv"
-    with results.open("w", encoding="utf-8", newline="") as handle:
-        csv.writer(handle).writerow(RESULTS_COLUMNS)
-    best_fitness, best_epoch, start = -1.0, 0, time.perf_counter()
-    for epoch in range(1, epochs + 1):
+    best_fitness, best_epoch, first_epoch, earlier_seconds = -1.0, 0, 1, 0.0
+    if resume_from is not None:
+        # The file is written by this function, so loading more than tensors is safe.
+        state = torch.load(weights_dir / STATE_FILE, map_location=device, weights_only=False)
+        if state["recipe"] != recipe:
+            raise ValueError(
+                f"Resuming needs the same settings as the paused run: {state['recipe']}"
+            )
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        scheduler.load_state_dict(state["scheduler"])
+        scaler.load_state_dict(state["scaler"])
+        loader.generator.set_state(state["loader_rng"])
+        random.setstate(state["python_rng"])
+        np.random.set_state(state["numpy_rng"])
+        torch.set_rng_state(state["torch_rng"])
+        if state["cuda_rng"] is not None and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all(state["cuda_rng"])
+        best_fitness, best_epoch = state["best_fitness"], state["best_epoch"]
+        first_epoch, earlier_seconds = state["epoch"] + 1, state["seconds"]
+        _keep_rows(results, state["epoch"])
+    else:
+        with results.open("w", encoding="utf-8", newline="") as handle:
+            csv.writer(handle).writerow(RESULTS_COLUMNS)
+    start = time.perf_counter()
+    stopped = "epochs"
+    for epoch in range(first_epoch, epochs + 1):
+        epoch_start = time.perf_counter()
         model.train()
         total, steps = 0.0, 0
         for images, targets in loader:
@@ -254,7 +310,7 @@ def train_faster_rcnn(
         map50, fitness = map50_95(predictions, val_targets)
         row = {
             "epoch": epoch,
-            "time": round(time.perf_counter() - start, 2),
+            "time": round(earlier_seconds + time.perf_counter() - start, 2),
             "train/loss": round(total / max(steps, 1), 5),
             "metrics/mAP50(B)": round(map50, 5),
             "metrics/mAP50-95(B)": round(fitness, 5),
@@ -269,8 +325,65 @@ def train_faster_rcnn(
         if progress is not None:
             progress(row)
         if epoch - best_epoch >= patience:
+            stopped = "patience"
             break
+        session = time.perf_counter() - start
+        epoch_seconds = time.perf_counter() - epoch_start
+        if epoch < epochs and max_hours is not None and session + epoch_seconds > max_hours * 3600:
+            _save_state(
+                weights_dir / STATE_FILE,
+                {
+                    "recipe": recipe,
+                    "epoch": epoch,
+                    "seconds": earlier_seconds + session,
+                    "best_fitness": best_fitness,
+                    "best_epoch": best_epoch,
+                    "model": model.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(),
+                    "scaler": scaler.state_dict(),
+                    "loader_rng": loader.generator.get_state(),
+                    "python_rng": random.getstate(),
+                    "numpy_rng": np.random.get_state(),
+                    "torch_rng": torch.get_rng_state(),
+                    "cuda_rng": torch.cuda.get_rng_state_all() if use_amp else None,
+                },
+            )
+            _write_status(out_dir, finished=False, stopped="time", epoch=epoch, best=best_epoch)
+            return weights_dir / "best.pt"
+    (weights_dir / STATE_FILE).unlink(missing_ok=True)
+    last = epoch if first_epoch <= epochs else first_epoch - 1
+    _write_status(out_dir, finished=True, stopped=stopped, epoch=last, best=best_epoch)
     return weights_dir / "best.pt"
+
+
+def training_status(out_dir: str | Path) -> dict | None:
+    """How a training run ended: ``finished`` (bool), ``stopped`` ("patience", "epochs" or
+    "time" for a pause), the last ``epoch`` and the ``best_epoch``. None before any run."""
+    path = Path(out_dir) / STATUS_FILE
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def _write_status(out_dir: Path, *, finished: bool, stopped: str, epoch: int, best: int) -> None:
+    status = {"finished": finished, "stopped": stopped, "epoch": epoch, "best_epoch": best}
+    (out_dir / STATUS_FILE).write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
+
+
+def _save_state(path: Path, state: dict) -> None:
+    """Write to a temporary name first, so a job killed mid-write leaves no partial state."""
+    torch, _ = _torch()
+    partial = path.with_suffix(".partial")
+    torch.save(state, partial)
+    partial.replace(path)
+
+
+def _keep_rows(results: Path, last_epoch: int) -> None:
+    """Drop rows after ``last_epoch``: epochs a session finished after its saved state."""
+    with results.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
+    kept = [rows[0], *(row for row in rows[1:] if int(row[0]) <= last_epoch)]
+    with results.open("w", encoding="utf-8", newline="") as handle:
+        csv.writer(handle).writerows(kept)
 
 
 def faster_rcnn_detector(
