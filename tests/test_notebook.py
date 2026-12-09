@@ -49,7 +49,7 @@ def test_default_settings_are_a_quick_baseline_run(code):
 def test_run_name_and_archive_identify_the_model_input_and_seed(code):
     text = "\n".join(code)
     assert 'RUN_NAME = f"nodules-{MODEL}-{INPUT_MODE}-seed{SEED}-test{TEST_SUBSET}"' in text
-    archive = re.search(r'archive_path = WORK / f"(.+?)"', text).group(1)
+    archive = re.search(r'WORK / f"(lung_nodule_results_.+?)"', text).group(1)
     assert all(part in archive for part in ("{MODEL}", "{INPUT_MODE}", "{SEED}", "{TEST_SUBSET}"))
 
 
@@ -64,3 +64,15 @@ def test_faster_rcnn_trains_and_evaluates_with_its_own_code(code):
     text = "\n".join(code)
     assert text.count('if MODEL == "fasterrcnn":') == 3  # train, evaluate, skip Eigen-CAM
     assert "train_faster_rcnn(" in text and "faster_rcnn_detector(WEIGHTS" in text
+
+
+def test_faster_rcnn_pauses_inside_kaggles_limit_and_can_resume(code):
+    values = settings(code)
+    assert values["RESUME"] is False
+    # Kaggle stops a version at 12 hours; preprocessing and evaluation need time too.
+    assert 0 < values["MAX_TRAIN_HOURS"] <= 10
+    text = "\n".join(code)
+    assert "max_hours=MAX_TRAIN_HOURS" in text and "resume_from=resume_from" in text
+    train = next(i for i, source in enumerate(code) if "train_faster_rcnn(" in source)
+    for source in code[train + 1 :]:
+        assert source.startswith("if not TRAINING_DONE:\n    print(PAUSED)\nelse:\n")
