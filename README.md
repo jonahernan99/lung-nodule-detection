@@ -456,7 +456,20 @@ mode, a short smoke test, before a full run. `MODEL` chooses the architecture
 the 2.5D input, `PATIENCE` sets early stopping, `SEED` repeats a run with
 another training seed, and `EIGENCAM_WINDOW` sets the local Eigen-CAM window.
 Results are zipped as
-`lung_nodule_results_<model>_<input>_seed<seed>_test<subset>.zip`. The
+`lung_nodule_results_<model>_<input>_seed<seed>_test<subset>.zip`.
+
+Kaggle stops a version after 12 hours and keeps none of its output, which
+ended the first attempt at Faster R-CNN's second seed: that run kept improving
+for longer than seed 0 and needed more epochs than fit. Faster R-CNN training
+therefore pauses after `MAX_TRAIN_HOURS` (9 by default), saving the model,
+optimizer, learning-rate schedule and random generators, and the version
+finishes with the paused run in its output. Adding that version as Input with
+`RESUME = True` continues at the next epoch. Shortening training instead would
+change the cosine schedule, and with it the comparison with seed 0; on the CPU,
+a paused and resumed run ends with exactly the weights of an uninterrupted one
+(`tests/test_fasterrcnn.py`).
+
+The
 baseline model is Ultralytics'
 YOLOv5s variant with an anchor-free head, so it differs from the thesis, which
 used the original anchor-based YOLOv5s with tuned anchors.

@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-12-09
+
+### Added
+
+- Faster R-CNN training can be split across sessions: `train_faster_rcnn`
+  takes `max_hours`, after which it pauses with the full training state saved,
+  and `resume_from`, which continues a paused run with the same schedule.
+  `training_status` reports whether a run finished or paused. On the CPU a
+  paused and resumed run ends with the same weights as an uninterrupted one.
+- `MAX_TRAIN_HOURS` and `RESUME` in the Kaggle notebook, so Faster R-CNN runs
+  longer than Kaggle's 12-hour limit finish over two versions. Evaluation and
+  the results archive wait until training has finished.
+
 ## [0.12.3] - 2026-12-08
 
 ### Added
@@ -277,6 +290,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.13.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.3...v0.13.0
 [0.12.3]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.0...v0.12.1
