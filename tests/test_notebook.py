@@ -73,6 +73,8 @@ def test_faster_rcnn_pauses_inside_kaggles_limit_and_can_resume(code):
     assert 0 < values["MAX_TRAIN_HOURS"] <= 10
     text = "\n".join(code)
     assert "max_hours=MAX_TRAIN_HOURS" in text and "resume_from=resume_from" in text
+    # Two paused versions as Input would make the choice of state ambiguous.
+    assert "if len(states) > 1:" in text and "Keep only the latest paused version" in text
     train = next(i for i, source in enumerate(code) if "train_faster_rcnn(" in source)
     for source in code[train + 1 :]:
         assert source.startswith("if not TRAINING_DONE:\n    print(PAUSED)\nelse:\n")
