@@ -261,8 +261,10 @@ def train_faster_rcnn(
     results = out_dir / "results.csv"
     best_fitness, best_epoch, first_epoch, earlier_seconds = -1.0, 0, 1, 0.0
     if resume_from is not None:
-        # The file is written by this function, so loading more than tensors is safe.
-        state = torch.load(weights_dir / STATE_FILE, map_location=device, weights_only=False)
+        # The file is written by this function, so loading more than tensors is safe. Load to
+        # the CPU: random generator states must be CPU tensors, and load_state_dict moves the
+        # model and optimizer tensors to the device of the parameters.
+        state = torch.load(weights_dir / STATE_FILE, map_location="cpu", weights_only=False)
         if state["recipe"] != recipe:
             raise ValueError(
                 f"Resuming needs the same settings as the paused run: {state['recipe']}"

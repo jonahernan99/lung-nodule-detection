@@ -171,6 +171,20 @@ def _rows_with_time(run):
     return (run / "results.csv").read_text(encoding="utf-8").splitlines()[1:]
 
 
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA GPU")
+def test_a_run_paused_on_the_gpu_resumes_on_the_gpu(dataset, tmp_path):
+    # On Kaggle the state is saved from CUDA; its random generator states must be restored
+    # as CPU tensors, which torch.load(map_location="cuda") would not give.
+    gpu = {**SMALL, "device": "cuda"}
+    first = tmp_path / "first"
+    train_faster_rcnn(dataset, first, epochs=2, workers=0, max_hours=1e-9, **gpu)
+    assert training_status(first)["epoch"] == 1
+    second = tmp_path / "second"
+    train_faster_rcnn(dataset, second, epochs=2, workers=0, resume_from=first, **gpu)
+    assert training_status(second)["finished"] is True
+    assert [row.split(",")[0] for row in _rows(second)[1:]] == ["1", "2"]
+
+
 def test_resuming_needs_a_paused_run_with_the_same_settings(dataset, tmp_path):
     paused = tmp_path / "paused"
     train_faster_rcnn(dataset, paused, epochs=3, workers=0, max_hours=1e-9, **SMALL)
