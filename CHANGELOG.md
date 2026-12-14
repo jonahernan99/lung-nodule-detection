@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.13.1] - 2026-12-13
+
+### Fixed
+
+- Resuming a Faster R-CNN run paused on a GPU failed with "RNG state must be
+  a torch.ByteTensor": the saved state was loaded onto the GPU, random
+  generator states included. It is now loaded to the CPU. A new test pauses
+  and resumes on CUDA when a GPU is available.
+
+### Changed
+
+- The Kaggle notebook stops when more than one paused version is added as
+  Input, instead of resuming from whichever it found first, and its
+  instructions say how much GPU quota a version uses.
+
 ## [0.13.0] - 2026-12-09
 
 ### Added
@@ -290,6 +305,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.13.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.3...v0.13.0
 [0.12.3]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.1...v0.12.2
