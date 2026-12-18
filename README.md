@@ -7,7 +7,7 @@
 **An independent reimplementation of my B.Eng. thesis on detecting lung nodules
 in CT scans, rebuilt with a stricter, scan-level evaluation.**
 
-> **Status:** eight full training runs done. With a [2.5D input](#25d-input-experiment)
+> **Status:** nine full training runs done. With a [2.5D input](#25d-input-experiment)
 > that stacks neighbouring slices, the detector reaches a **CPM of 0.861**
 > (95% CI 0.802–0.920) on 88 held-out LUNA16 scans with false positives counted
 > per scan, up from 0.747 with single slices (paired difference +0.114, 95% CI
@@ -19,7 +19,7 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > In progress: an [architecture comparison](#architecture-comparison-in-progress)
 > on the 2.5D input. Over two seeds each, the newest YOLO (YOLO26s, mean CPM
 > 0.867) is not detectably better than YOLOv5su (0.854); a two-stage Faster
-> R-CNN is clearly worse (0.756 on its first seed) and four times larger.
+> R-CNN is clearly worse on both of its seeds (mean 0.757) and four times larger.
 > RT-DETR is next, then all ten LUNA16 folds.
 
 ## Background
@@ -312,6 +312,7 @@ and a test fails if it drifts from them):
 | YOLO26s | 0 | 0.695 | 0.905 | 0.872 (0.814–0.929) | 10.0 M | 68 (48) | 1.9 h (99 s/epoch) | 4.7 s |
 | YOLO26s | 1 | 0.686 | 0.895 | 0.863 (0.801–0.914) | 10.0 M | 60 (40) | 1.7 h (103 s/epoch) | 4.7 s |
 | Faster R-CNN | 0 | 0.610 | 0.781 | 0.756 (0.688–0.822) | 43.3 M | 30 (10) | 6.3 h (750 s/epoch) | 24.9 s |
+| Faster R-CNN | 1 | 0.552 | 0.810 | 0.758 (0.689–0.813) | 43.3 M | 50 (30) | 10.7 h (770 s/epoch) | 21.5 s |
 
 - **YOLO26s and YOLOv5su are not detectably different.** With two seeds each,
   YOLO26s averages a CPM of 0.867 and YOLOv5su 0.854. Compared seed for seed
@@ -336,30 +337,45 @@ and a test fails if it drifts from them):
 - Eigen-CAM box energy does not separate nodules from false positives on
   YOLO26s either (AUC 0.563 and 0.540 whole slice, 0.570 and 0.574 local), in
   line with the negative result above.
-- **Faster R-CNN is clearly worse: CPM 0.756** on its first seed, below every
-  YOLO run by 0.090 to 0.116, and every paired 95% interval lies below zero
-  (against YOLOv5su seed 0: -0.105, -0.167 to -0.042)
-  ([`summary.json`](results/luna16-subset9-fasterrcnn-stack/summary.json)).
-  The validation subset had already shown it (best mAP50-95 0.399 against
-  0.467 to 0.477 for the YOLO runs), so this is not a test-set accident.
-- Where it loses: it ranks small nodules about as well as the YOLO models
-  (24 of the 45 under 6 mm at 1/8 false positive per scan), but misses larger
-  ones: at 1 false positive per scan it finds 25 of 34 nodules of 6 to 10 mm
-  and 18 of 20 of 10 to 20 mm, against 30 to 33 and all 20 for every YOLO
-  run, and it produces many more candidates (6,126, against 2,222 to 3,228).
+- **Faster R-CNN is clearly worse, and the second seed confirms it: CPM 0.756
+  and 0.758** (mean 0.757), the closest pair of seeds in this comparison
+  (paired difference +0.001, 95% CI -0.042 to +0.036). Both seeds are below
+  every YOLO run by 0.088 to 0.116, and all eight paired 95% intervals lie
+  below zero (seed 1 against YOLOv5su seed 0: -0.103, -0.164 to -0.047)
+  ([seed 0](results/luna16-subset9-fasterrcnn-stack/summary.json),
+  [seed 1](results/luna16-subset9-fasterrcnn-stack-seed1/summary.json)).
+  The validation subset had already shown it (best mAP50-95 0.399 and 0.412
+  against 0.467 to 0.477 for the YOLO runs), so this is not a test-set
+  accident.
+- Where it loses on both seeds: at 1 false positive per scan it finds 18 and
+  19 of the 20 nodules of 10 to 20 mm, where every YOLO run finds all 20, and
+  33 and 30 of the 45 under 6 mm, against 35 to 37. It also finds fewer
+  nodules at any score (100 and 98 of 105, against 101 to 104).
+- Two things seed 0 suggested did not repeat. Its misses of 6 to 10 mm
+  nodules (25 of 34 at 1 false positive per scan) were a property of that run:
+  seed 1 finds 30, within the YOLO range of 30 to 33. And its 6,126
+  candidates were not a trait of the architecture: seed 1 produces 3,171,
+  within the YOLO range of 2,222 to 3,228. A conclusion from one seed would
+  have been wrong on both points.
 - **It is also the most expensive**: 4.3 times the parameters of YOLO26s
-  (43.3 M), 750 s per epoch, and 24.9 s to evaluate a scan against 4.7 s for
-  YOLO26s.
-  It peaked at epoch 10 and stopped at 30.
+  (43.3 M), 750 and 770 s per epoch, and 24.9 and 21.5 s to evaluate a scan
+  against 4.7 s for YOLO26s. Seed 0 peaked at epoch 10 and stopped at 30;
+  seed 1 peaked at epoch 30 and stopped at 50, after 10.7 hours of training
+  spread over two Kaggle sessions (see
+  [Train and evaluate on Kaggle](#train-and-evaluate-on-kaggle)).
 - **Caveat: this compares standard recipes, not tuned ones.** Ultralytics'
   training recipe (mosaic and scale augmentation, tuned schedules) has been
   refined on many detection tasks; the Faster R-CNN here uses torchvision's
-  usual settings with horizontal flips only, and its early peak suggests it
-  overfits. A tuned Faster R-CNN might close part of the gap, but any tuning
-  would have to be chosen on the validation subset. Its second seed is
-  running.
+  usual settings with horizontal flips only. In both seeds the validation
+  mAP50-95 levels off at 0.38 to 0.41 within 10 to 20 epochs while the
+  training loss keeps falling (seed 1: 0.0047 at its best epoch, 0.0026 at
+  the last), the usual sign of overfitting. A tuned Faster R-CNN might close
+  part of the gap, but any tuning would have to be chosen on the validation
+  subset.
 
-![Faster R-CNN training loss and validation mAP50-95 by epoch](results/luna16-subset9-fasterrcnn-stack/training_curves.png)
+![Faster R-CNN seed 0 training loss and validation mAP50-95 by epoch](results/luna16-subset9-fasterrcnn-stack/training_curves.png)
+
+![Faster R-CNN seed 1 training loss and validation mAP50-95 by epoch, with the resumed session shaded](results/luna16-subset9-fasterrcnn-stack-seed1/training_curves.png)
 
 ## What is implemented
 
@@ -468,6 +484,7 @@ finishes with the paused run in its output. Adding that version as Input with
 change the cosine schedule, and with it the comparison with seed 0; on the CPU,
 a paused and resumed run ends with exactly the weights of an uninterrupted one
 (`tests/test_fasterrcnn.py`).
+
 
 The
 baseline model is Ultralytics'
