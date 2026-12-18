@@ -86,3 +86,13 @@ def test_runs_without_architecture_or_cost_are_rejected(tmp_path):
 
 def test_readme_table_matches_the_results():
     assert architecture_table.main(["--check"]) == 0
+
+
+def test_means_average_each_architecture_over_its_seeds():
+    runs = [summary("yolov5su", 0), summary("yolov5su", 1), summary("fasterrcnn", 0)]
+    runs[1]["test"]["cpm"] = 0.84629
+    runs[2]["test"]["cpm"] = 0.75646
+    assert architecture_table.means(runs).splitlines()[2:] == [
+        "| YOLOv5su | 2 | 0.859 | 0.026 |",
+        "| Faster R-CNN | 1 | 0.756 | – |",
+    ]

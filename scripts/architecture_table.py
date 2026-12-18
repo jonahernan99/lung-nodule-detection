@@ -8,6 +8,9 @@ added::
     python scripts/architecture_table.py            # print the table
     python scripts/architecture_table.py --check    # fail if README.md differs
 
+A second, smaller table gives each architecture's mean CPM over its seeds and
+the spread between them, the numbers the README's conclusions quote.
+
 Runs recorded before notebook 0.12.0 have no evaluation time; their cell
 shows a dash.
 """
@@ -32,6 +35,7 @@ HEADER = (
     "| Parameters | Epochs (best) | Training | Evaluation per scan |\n"
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
 )
+MEANS_HEADER = "| Model | Seeds | Mean CPM | Spread between seeds |\n| --- | ---: | ---: | ---: |"
 
 
 def load_runs(results_dir: Path) -> list[dict]:
@@ -74,11 +78,27 @@ def row(summary: dict) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
+def means(runs: Sequence[dict]) -> str:
+    """Mean CPM and spread (highest minus lowest) per architecture, in table order."""
+    by_architecture: dict[str, list[float]] = {}
+    for summary in runs:
+        by_architecture.setdefault(summary["model"]["architecture"], []).append(
+            summary["test"]["cpm"]
+        )
+    lines = [MEANS_HEADER]
+    for architecture, cpms in by_architecture.items():
+        spread = "–" if len(cpms) == 1 else f"{max(cpms) - min(cpms):.3f}"
+        lines.append(
+            f"| {NAMES[architecture]} | {len(cpms)} | {sum(cpms) / len(cpms):.3f} | {spread} |"
+        )
+    return "\n".join(lines)
+
+
 def table(results_dir: Path = ROOT / "results") -> str:
     runs = load_runs(results_dir)
     if not runs:
         raise ValueError(f"No 2.5D runs in {results_dir}")
-    return "\n".join([HEADER, *(row(summary) for summary in runs)])
+    return "\n".join([HEADER, *(row(summary) for summary in runs), "", means(runs)])
 
 
 def main(argv: Sequence[str] | None = None) -> int:

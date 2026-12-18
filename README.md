@@ -314,6 +314,12 @@ and a test fails if it drifts from them):
 | Faster R-CNN | 0 | 0.610 | 0.781 | 0.756 (0.688–0.822) | 43.3 M | 30 (10) | 6.3 h (750 s/epoch) | 24.9 s |
 | Faster R-CNN | 1 | 0.552 | 0.810 | 0.758 (0.689–0.813) | 43.3 M | 50 (30) | 10.7 h (770 s/epoch) | 21.5 s |
 
+| Model | Seeds | Mean CPM | Spread between seeds |
+| --- | ---: | ---: | ---: |
+| YOLOv5su | 2 | 0.854 | 0.015 |
+| YOLO26s | 2 | 0.867 | 0.010 |
+| Faster R-CNN | 2 | 0.757 | 0.001 |
+
 - **YOLO26s and YOLOv5su are not detectably different.** With two seeds each,
   YOLO26s averages a CPM of 0.867 and YOLOv5su 0.854. Compared seed for seed
   on the same 88 scans, YOLO26s is ahead by +0.011 (paired 95% CI -0.025 to
