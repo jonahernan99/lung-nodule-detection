@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.0] - 2026-12-18
+
+### Added
+
+- Ultralytics models (RT-DETR, YOLO) can be trained across sessions:
+  `lungnodule.ultralytics_training.train_ultralytics` takes `max_hours`,
+  after which it pauses at the end of the last epoch that fits, keeping the
+  checkpoint with its optimizer as `weights/state.pt`, and `resume_from`,
+  which continues with Ultralytics' resume (weights, EMA, optimizer,
+  schedule and early-stopping counter). Ultralytics does not save its random
+  generators, so a resumed run is a fair continuation rather than an exact
+  replay. Tests pause and resume real YOLO and RT-DETR training on the CPU,
+  and RT-DETR on the GPU when one is available.
+- `lungnodule.sessions`: the paused/finished status shared by Faster R-CNN
+  and the Ultralytics models.
+
+### Changed
+
+- The Kaggle notebook pauses every model at `MAX_TRAIN_HOURS` and resumes
+  any of them with `RESUME = True`, so RT-DETR-L runs that need more than one
+  12-hour version are no longer lost.
+- `read_training_history` adds up training time over sessions: Ultralytics
+  restarts its clock when a run is resumed.
+
 ## [0.13.2] - 2026-12-17
 
 ### Added
