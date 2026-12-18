@@ -410,8 +410,12 @@ and a test fails if it drifts from them):
 - **`lungnodule.fasterrcnn`**: Faster R-CNN trained on the same dataset with
   nodule-sized anchors, early stopping on validation mAP50-95
   (**`lungnodule.detection_metrics`**) and a detector adapter for evaluation.
-- **`lungnodule.runinfo`**: epochs, best epoch, training time, model size and
-  evaluation time of a run, saved as `run.json`.
+- **`lungnodule.ultralytics_training`** and **`lungnodule.sessions`**:
+  training split across sessions for every model, so runs longer than
+  Kaggle's 12-hour limit pause and resume; `training_state.json` tells a
+  paused run from a finished one.
+- **`lungnodule.runinfo`**: epochs, best epoch, training time (added up over
+  sessions), model size and evaluation time of a run, saved as `run.json`.
 - **`lungnodule.candidates`**: merges detections of the same nodule on
   neighbouring slices into one 3D candidate in world coordinates, so a nodule
   seen on five slices is not counted as four false positives.
@@ -493,12 +497,28 @@ a paused and resumed run ends with exactly the weights of an uninterrupted one
 
 Faster R-CNN's second seed was trained this way: epochs 1 to 40 in one
 version, paused at `MAX_TRAIN_HOURS` (8.8 hours of training), and epochs 41
-to 50 in a second version that resumed from it. The run record adds the training time of both sessions, and
-the per-epoch time shows the switch (about 790 s before, 684 s after; Kaggle
-does not record which GPU each session got)
+to 50 in a second version that resumed from it. The run record adds the
+training time of both sessions, and the per-epoch time shows the switch
+(about 790 s before, 684 s after; Kaggle does not record which GPU each
+session got)
 ([`summary.json`](results/luna16-subset9-fasterrcnn-stack-seed1/summary.json)).
 Resuming requires the package from 0.13.1 on, which loads the saved random
 generator states onto the CPU.
+
+The Ultralytics models pause the same way from 0.14.0 on
+([`lungnodule.ultralytics_training`](src/lungnodule/ultralytics_training.py)),
+which matters for RT-DETR-L: it trains several times slower per epoch than
+the YOLO models, so a full run may not fit in one version. After each epoch's
+checkpoint is written, training pauses if the next epoch would pass
+`MAX_TRAIN_HOURS`; the checkpoint is kept with its optimizer, and the next
+version continues with Ultralytics' own resume, which restores the weights,
+EMA, optimizer, learning-rate schedule and early-stopping counter. One
+difference remains: Ultralytics does not save its random generators, so the
+data order and augmentation after a resume differ from an uninterrupted
+run. A resumed run is a fair continuation, not an exact replay, and each
+run's summary says whether it was resumed. Ultralytics restarts its clock on
+resume; `run.json` adds up the sessions. A test pauses and resumes a real
+YOLO and RT-DETR training on the CPU (`tests/test_ultralytics_training.py`).
 
 The
 baseline model is Ultralytics'
@@ -589,6 +609,7 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [x] Second seed for the single-slice input (0.751)
 - [x] Architecture option in the notebook (YOLOv5su, YOLO26s, RT-DETR-L, Faster R-CNN) and `run.json`
 - [x] Faster R-CNN with two seeds (0.756 and 0.758), the second trained across two Kaggle sessions
+- [x] Pause and resume for the Ultralytics models (RT-DETR-L may need two Kaggle versions)
 - [ ] Architecture comparison on Kaggle, two seeds per model (RT-DETR-L left)
 - [ ] Second stage: a 3D classifier of candidate cubes to remove false positives
 - [ ] All ten LUNA16 folds, to report a cross-validated CPM
