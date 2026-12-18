@@ -29,9 +29,7 @@ becomes three equal channels, a stacked slice keeps ``z - k``, ``z``, ``z + k``.
 from __future__ import annotations
 
 import csv
-import json
 import random
-import shutil
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -40,15 +38,14 @@ import numpy as np
 
 from lungnodule.detection_metrics import map50_95
 from lungnodule.inference import Box, Detector
+from lungnodule.sessions import STATE_FILE, copy_paused_run
+from lungnodule.sessions import STATUS_FILE as STATUS_FILE  # re-exported for existing callers
+from lungnodule.sessions import training_status as training_status
+from lungnodule.sessions import write_status as _write_status
 
 ANCHOR_SIZES = ((8,), (16,), (32,), (64,), (128,))
 ASPECT_RATIOS = ((0.5, 1.0, 2.0),) * len(ANCHOR_SIZES)
 RESULTS_COLUMNS = ("epoch", "time", "train/loss", "metrics/mAP50(B)", "metrics/mAP50-95(B)")
-#: Under ``weights/``: everything needed to continue a paused run (model, optimizer, schedule,
-#: random generators). Removed once training finishes.
-STATE_FILE = "state.pt"
-#: Under the run folder: whether training finished or paused, see ``training_status``.
-STATUS_FILE = "training_state.json"
 
 
 def _torch():
@@ -231,11 +228,8 @@ def train_faster_rcnn(
         "image_size": image_size,
     }
     if resume_from is not None:
-        resume_from = Path(resume_from)
-        if not (resume_from / "weights" / STATE_FILE).exists():
-            raise FileNotFoundError(f"No paused training to resume in {resume_from}")
-        if resume_from.resolve() != out_dir.resolve():
-            shutil.copytree(resume_from, out_dir, dirs_exist_ok=True)
+        # The state holds the model, optimizer, schedule and random generators.
+        copy_paused_run(resume_from, out_dir)
     weights_dir.mkdir(parents=True, exist_ok=True)
 
     train_set = SliceDataset(dataset_dir / "train", flip=True)
@@ -357,18 +351,6 @@ def train_faster_rcnn(
     last = epoch if first_epoch <= epochs else first_epoch - 1
     _write_status(out_dir, finished=True, stopped=stopped, epoch=last, best=best_epoch)
     return weights_dir / "best.pt"
-
-
-def training_status(out_dir: str | Path) -> dict | None:
-    """How a training run ended: ``finished`` (bool), ``stopped`` ("patience", "epochs" or
-    "time" for a pause), the last ``epoch`` and the ``best_epoch``. None before any run."""
-    path = Path(out_dir) / STATUS_FILE
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
-
-
-def _write_status(out_dir: Path, *, finished: bool, stopped: str, epoch: int, best: int) -> None:
-    status = {"finished": finished, "stopped": stopped, "epoch": epoch, "best_epoch": best}
-    (out_dir / STATUS_FILE).write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
 
 
 def _save_state(path: Path, state: dict) -> None:
