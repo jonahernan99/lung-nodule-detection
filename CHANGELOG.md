@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.13.2] - 2026-12-17
+
+### Added
+
+- Faster R-CNN on the 2.5D input, seed 1, in
+  `results/luna16-subset9-fasterrcnn-stack-seed1/`: CPM 0.758 (95% CI
+  0.689-0.813), re-scored offline with the port of the official algorithm.
+  It matches seed 0 (paired difference +0.001, 95% CI -0.042 to +0.036) and
+  is below every YOLO run by 0.088 to 0.114, all paired intervals below zero.
+  The first run trained across two Kaggle sessions with pause and resume
+  (epochs 1-40, then 41-50); its training curves shade the resumed session.
+- `tests/test_results_files.py`: every committed result folder must agree
+  with itself (CPM, candidates, scans, size breakdown, run record, training
+  history) and its comparisons must use the CPMs of committed runs.
+
+### Changed
+
+- README: with both seeds, Faster R-CNN's deficit is on 10-20 mm and small
+  nodules; seed 0's misses of 6-10 mm nodules and its high candidate count did
+  not repeat.
+
 ## [0.13.1] - 2026-12-13
 
 ### Fixed
