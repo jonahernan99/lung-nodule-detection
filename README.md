@@ -486,8 +486,8 @@ a paused and resumed run ends with exactly the weights of an uninterrupted one
 (`tests/test_fasterrcnn.py`).
 
 Faster R-CNN's second seed was trained this way: epochs 1 to 40 in one
-version, paused at `MAX_TRAIN_HOURS` (8.8 hours of training), and epochs 41 to 50 in a second version that
-resumed from it. The run record adds the training time of both sessions, and
+version, paused at `MAX_TRAIN_HOURS` (8.8 hours of training), and epochs 41
+to 50 in a second version that resumed from it. The run record adds the training time of both sessions, and
 the per-epoch time shows the switch (about 790 s before, 684 s after; Kaggle
 does not record which GPU each session got)
 ([`summary.json`](results/luna16-subset9-fasterrcnn-stack-seed1/summary.json)).
@@ -582,7 +582,8 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [x] Second seed for the 2.5D input (0.846)
 - [x] Second seed for the single-slice input (0.751)
 - [x] Architecture option in the notebook (YOLOv5su, YOLO26s, RT-DETR-L, Faster R-CNN) and `run.json`
-- [ ] Architecture comparison on Kaggle, two seeds per model
+- [x] Faster R-CNN with two seeds (0.756 and 0.758), the second trained across two Kaggle sessions
+- [ ] Architecture comparison on Kaggle, two seeds per model (RT-DETR-L left)
 - [ ] Second stage: a 3D classifier of candidate cubes to remove false positives
 - [ ] All ten LUNA16 folds, to report a cross-validated CPM
 
