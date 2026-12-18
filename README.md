@@ -485,6 +485,14 @@ change the cosine schedule, and with it the comparison with seed 0; on the CPU,
 a paused and resumed run ends with exactly the weights of an uninterrupted one
 (`tests/test_fasterrcnn.py`).
 
+Faster R-CNN's second seed was trained this way: epochs 1 to 40 in one
+version, paused at `MAX_TRAIN_HOURS` (8.8 hours of training), and epochs 41 to 50 in a second version that
+resumed from it. The run record adds the training time of both sessions, and
+the per-epoch time shows the switch (about 790 s before, 684 s after; Kaggle
+does not record which GPU each session got)
+([`summary.json`](results/luna16-subset9-fasterrcnn-stack-seed1/summary.json)).
+Resuming requires the package from 0.13.1 on, which loads the saved random
+generator states onto the CPU.
 
 The
 baseline model is Ultralytics'
