@@ -66,13 +66,17 @@ def test_faster_rcnn_trains_and_evaluates_with_its_own_code(code):
     assert "train_faster_rcnn(" in text and "faster_rcnn_detector(WEIGHTS" in text
 
 
-def test_faster_rcnn_pauses_inside_kaggles_limit_and_can_resume(code):
+def test_every_model_pauses_inside_kaggles_limit_and_can_resume(code):
     values = settings(code)
     assert values["RESUME"] is False
     # Kaggle stops a version at 12 hours; preprocessing and evaluation need time too.
     assert 0 < values["MAX_TRAIN_HOURS"] <= 10
     text = "\n".join(code)
-    assert "max_hours=MAX_TRAIN_HOURS" in text and "resume_from=resume_from" in text
+    # Both training calls, Faster R-CNN's and the Ultralytics models', take the budget.
+    assert text.count("max_hours=MAX_TRAIN_HOURS") == 2
+    assert text.count("resume_from=resume_from") == 2
+    assert "train_ultralytics(" in text and "model.train(" not in text
+    assert 'raise ValueError("RESUME continues Faster R-CNN runs' not in text
     # Two paused versions as Input would make the choice of state ambiguous.
     assert "if len(states) > 1:" in text and "Keep only the latest paused version" in text
     train = next(i for i, source in enumerate(code) if "train_faster_rcnn(" in source)
