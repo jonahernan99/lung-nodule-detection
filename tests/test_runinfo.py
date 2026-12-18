@@ -2,7 +2,12 @@ import json
 
 import pytest
 
-from lungnodule.runinfo import TrainingHistory, read_training_history, write_run_info
+from lungnodule.runinfo import (
+    TrainingHistory,
+    cumulative_seconds,
+    read_training_history,
+    write_run_info,
+)
 
 HEADER = "epoch,time,train/box_loss,metrics/mAP50(B),metrics/mAP50-95(B),val/box_loss"
 
@@ -33,6 +38,28 @@ def test_ties_go_to_the_earliest_epoch_and_padded_headers_are_read(tmp_path):
     )
     history = read_training_history(results)
     assert (history.best_epoch, history.epochs_run, history.train_seconds) == (1, 3, 30.0)
+
+
+def test_time_adds_up_over_resumed_sessions(tmp_path):
+    # Ultralytics restarts its clock when a paused run resumes: epochs 3 and 4 ran in a
+    # second session that started at zero.
+    results = write_results(
+        tmp_path / "results.csv",
+        [
+            "1,100,2.4,0.55,0.20,2.0",
+            "2,200,2.1,0.60,0.30,1.9",
+            "3,90,2.0,0.62,0.31,1.9",
+            "4,180,2.0,0.61,0.29,1.9",
+        ],
+    )
+    history = read_training_history(results)
+    assert (history.epochs_run, history.best_epoch, history.train_seconds) == (4, 3, 380.0)
+
+
+def test_cumulative_seconds_handles_any_number_of_sessions():
+    assert cumulative_seconds([10, 20, 5, 10, 3]) == [10, 20, 25, 30, 33]
+    assert cumulative_seconds([10, 20, 30]) == [10, 20, 30]
+    assert cumulative_seconds([]) == []
 
 
 def test_missing_columns_or_epochs_are_errors(tmp_path):

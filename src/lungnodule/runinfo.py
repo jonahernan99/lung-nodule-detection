@@ -27,7 +27,8 @@ class TrainingHistory:
     """1-based, as in ``results.csv``; ties go to the earliest epoch, as in training."""
     best_fitness: float
     train_seconds: float
-    """Cumulative training time after the last epoch, including validation."""
+    """Cumulative training time after the last epoch, including validation, added up over
+    every session of a run that was paused and resumed."""
 
 
 def read_training_history(results_csv: str | Path) -> TrainingHistory:
@@ -48,8 +49,24 @@ def read_training_history(results_csv: str | Path) -> TrainingHistory:
         epochs_run=len(rows),
         best_epoch=int(float(rows[best]["epoch"])),
         best_fitness=fitness[best],
-        train_seconds=float(rows[-1][TIME_COLUMN]),
+        train_seconds=cumulative_seconds([float(row[TIME_COLUMN]) for row in rows])[-1],
     )
+
+
+def cumulative_seconds(times: list[float]) -> list[float]:
+    """Training time after each epoch, counted across sessions.
+
+    Ultralytics restarts its clock when a paused run is resumed, so ``time``
+    falls back after the last epoch of each earlier session; that session's
+    total is added to every later row. A run trained in one go is unchanged.
+    """
+    total, offset, previous = [], 0.0, 0.0
+    for seconds in times:
+        if seconds < previous:
+            offset += previous
+        total.append(offset + seconds)
+        previous = seconds
+    return total
 
 
 def write_run_info(
