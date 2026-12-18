@@ -130,15 +130,35 @@ def epochs_in(results_csv):
         return [int(float(row["epoch"])) for row in csv.DictReader(handle)]
 
 
-@pytest.mark.parametrize("config", ["yolov8n.yaml", "rtdetr-l.yaml"])
-def test_a_real_ultralytics_run_pauses_and_resumes_to_the_end(config, tmp_path):
-    """Untrained models built from their configs (no download), on the CPU."""
+def has_cuda():
+    try:
+        import torch
+    except ImportError:
+        return False
+    return torch.cuda.is_available()
+
+
+@pytest.mark.parametrize(
+    ("config", "device"),
+    [
+        ("yolov8n.yaml", "cpu"),
+        ("rtdetr-l.yaml", "cpu"),
+        # Faster R-CNN's first GPU resume failed where the CPU one passed; check the GPU too.
+        pytest.param(
+            "rtdetr-l.yaml",
+            "0",
+            marks=pytest.mark.skipif(not has_cuda(), reason="needs a CUDA GPU"),
+        ),
+    ],
+)
+def test_a_real_ultralytics_run_pauses_and_resumes_to_the_end(config, device, tmp_path):
+    """Untrained models built from their configs (no download)."""
     pytest.importorskip("ultralytics")
     from lungnodule.ultralytics_training import train_ultralytics
 
     data = tiny_dataset(tmp_path / "dataset")
     run = tmp_path / "paused" / "run"
-    settings = {"epochs": 3, "patience": 10, "batch": 4, "image_size": 64, "device": "cpu"}
+    settings = {"epochs": 3, "patience": 10, "batch": 4, "image_size": 64, "device": device}
     extra = {"workers": 0, "plots": False, "verbose": False}
     # Any epoch passes a budget of a few milliseconds: the run pauses after epoch 1.
     train_ultralytics(config, data, run, max_hours=1e-6, **settings, **extra)
@@ -148,7 +168,7 @@ def test_a_real_ultralytics_run_pauses_and_resumes_to_the_end(config, tmp_path):
     assert epochs_in(run / "results.csv") == [1]
 
     resumed = tmp_path / "working" / "run"
-    best = train_ultralytics(config, data, resumed, resume_from=run, device="cpu")
+    best = train_ultralytics(config, data, resumed, resume_from=run, device=device)
     status = training_status(resumed)
     assert status["finished"] is True and status["stopped"] == "epochs"
     assert epochs_in(resumed / "results.csv") == [1, 2, 3]
