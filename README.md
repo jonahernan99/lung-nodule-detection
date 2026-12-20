@@ -383,6 +383,21 @@ and a test fails if it drifts from them):
 
 ![Faster R-CNN seed 1 training loss and validation mAP50-95 by epoch, with the resumed session shaded](results/luna16-subset9-fasterrcnn-stack-seed1/training_curves.png)
 
+**RT-DETR-L's first run failed in training, and is kept as a record, not a
+result.** With Ultralytics' automatic optimizer choice, the same one that
+trained YOLO26s normally (MuSGD at a base learning rate of 0.01, reaching
+0.029 in its largest parameter group), validation mAP50-95 rose to 0.309 at
+epoch 2 and fell to 0.008 at epoch 3, the epoch the learning-rate warmup
+ended. It never recovered above 0.27, and early stopping ended the run at
+epoch 22. The evaluated checkpoint is therefore epoch 2, and its CPM of 0.214
+(re-scored offline with the official algorithm) measures two epochs of
+training, not the architecture. The table leaves the run out
+([`summary.json`](results/luna16-subset9-rtdetr-l-stack-diverged/summary.json)).
+The failure was visible on the validation subset, so changing the recipe
+uses no test-set information.
+
+![RT-DETR-L validation mAP50-95 and learning rate by epoch: the collapse when warmup ends](results/luna16-subset9-rtdetr-l-stack-diverged/training_curves.png)
+
 ## What is implemented
 
 - **`lungnodule.froc`**: scan-level FROC curve and CPM (mean sensitivity at
