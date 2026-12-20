@@ -76,6 +76,7 @@ def test_every_model_pauses_inside_kaggles_limit_and_can_resume(code):
     assert text.count("max_hours=MAX_TRAIN_HOURS") == 2
     assert text.count("resume_from=resume_from") == 2
     assert "train_ultralytics(" in text and "model.train(" not in text
+    assert 'print("Optimizer:", recipe_for(MODEL)' in text
     assert 'raise ValueError("RESUME continues Faster R-CNN runs' not in text
     # Two paused versions as Input would make the choice of state ambiguous.
     assert "if len(states) > 1:" in text and "Keep only the latest paused version" in text
