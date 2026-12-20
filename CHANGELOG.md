@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.0] - 2026-12-19
+
+### Added
+
+- RT-DETR-L on the 2.5D input, seed 0, in
+  `results/luna16-subset9-rtdetr-l-stack-diverged/`: a failed training kept
+  as a record. Ultralytics' automatic optimizer (MuSGD, lr0 0.01) made
+  validation mAP50-95 fall from 0.309 to 0.008 when warmup ended; the
+  evaluated epoch-2 checkpoint scores CPM 0.214 (re-scored with the official
+  algorithm). Its training curves show the collapse against the learning
+  rate.
+- `excluded_from_comparison` in a run summary leaves the run out of the
+  README's architecture table; a reason is required.
+- `results/rtdetr-l-recipe-check/`: a local four-epoch check on 50 subset-0
+  scans. MuSGD collapses at the end of warmup as on Kaggle; AdamW at 1e-4
+  keeps improving (validation mAP50-95 0.099 at epoch 4).
+
+### Changed
+
+- RT-DETR trains with its paper's optimizer: AdamW, lr0 1e-4, weight decay
+  1e-4, bias warmup from zero (`lungnodule.ultralytics_training.RECIPES`).
+  The YOLO models keep Ultralytics' automatic choice. The Kaggle notebook
+  prints which recipe a model uses.
+
 ## [0.14.0] - 2026-12-18
 
 ### Added
