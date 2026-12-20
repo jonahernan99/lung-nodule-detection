@@ -35,6 +35,18 @@ from lungnodule.sessions import STATE_FILE, copy_paused_run, write_status
 #: Ultralytics versions whose checkpoints do not carry it.
 STOPPER_FILE = "early_stopping.json"
 
+#: Optimizer settings that replace Ultralytics' automatic choice for an architecture.
+#: With ``optimizer="auto"`` Ultralytics trains every model with MuSGD at lr0 0.01 on a
+#: dataset this size; RT-DETR-L diverged with it when warmup ended (validation mAP50-95
+#: 0.309 -> 0.008, results/luna16-subset9-rtdetr-l-stack-diverged). RT-DETR's own recipe
+#: (Zhao et al., 2024) trains with AdamW at 1e-4 and weight decay 1e-4. Its lower learning
+#: rate for the backbone and its gradient clipping at 0.1 have no Ultralytics setting and are
+#: not reproduced. Bias warmup starts at zero, as Ultralytics does for its automatic choice;
+#: its default of 0.1 would be a thousand times RT-DETR's learning rate.
+RECIPES = {
+    "rtdetr-l": {"optimizer": "AdamW", "lr0": 1e-4, "weight_decay": 1e-4, "warmup_bias_lr": 0.0},
+}
+
 
 class SessionBudget:
     """Ultralytics callbacks that pause training before ``max_hours`` of this session.
@@ -108,6 +120,11 @@ class SessionBudget:
             model.add_callback(event, getattr(self, event))
 
 
+def recipe_for(architecture: str) -> dict:
+    """Settings from ``RECIPES`` for a name or a weights/config path (empty: Ultralytics' own)."""
+    return dict(RECIPES.get(Path(architecture).stem, {}))
+
+
 def _model_class(architecture: str):
     try:
         from ultralytics import RTDETR, YOLO
@@ -136,7 +153,8 @@ def train_ultralytics(
     """Train ``architecture`` (a name from ``lungnodule.inference.ARCHITECTURES`` or a
     .pt/.yaml path) and return the path of ``best.pt`` under ``out_dir``.
 
-    ``train_args`` go to Ultralytics' ``model.train`` (e.g. ``hsv_h=0.0``).
+    ``train_args`` go to Ultralytics' ``model.train`` (e.g. ``hsv_h=0.0``),
+    after the architecture's entry in ``RECIPES``, which they can override.
     When resuming, the paused run's settings are used, so only ``data_yaml``,
     ``out_dir``, ``max_hours`` and ``device`` apply.
     """
@@ -159,7 +177,7 @@ def train_ultralytics(
             name=out_dir.name,
             exist_ok=True,
             **device_arg,
-            **train_args,
+            **{**recipe_for(architecture), **train_args},
         )
     else:
         copy_paused_run(resume_from, out_dir)

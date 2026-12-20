@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from lungnodule.sessions import STATE_FILE, training_status
-from lungnodule.ultralytics_training import STOPPER_FILE, SessionBudget
+from lungnodule.ultralytics_training import STOPPER_FILE, SessionBudget, recipe_for
 
 
 class Clock:
@@ -103,6 +103,15 @@ def test_a_resumed_session_restores_the_early_stopping_counter(tmp_path):
 def test_the_budget_must_be_positive(tmp_path):
     with pytest.raises(ValueError, match="max_hours"):
         SessionBudget(tmp_path, max_hours=0)
+
+
+def test_rt_detr_trains_with_its_own_optimizer_and_yolo_with_ultralytics_choice():
+    expected = {"optimizer": "AdamW", "lr0": 1e-4, "weight_decay": 1e-4, "warmup_bias_lr": 0.0}
+    for name in ("rtdetr-l", "rtdetr-l.pt", "rtdetr-l.yaml", "/kaggle/input/rtdetr-l.pt"):
+        assert recipe_for(name) == expected
+    assert recipe_for("yolo26s") == recipe_for("yolov5su.pt") == {}
+    recipe_for("rtdetr-l")["lr0"] = 1.0  # callers get a copy
+    assert recipe_for("rtdetr-l")["lr0"] == 1e-4
 
 
 def tiny_dataset(root):
