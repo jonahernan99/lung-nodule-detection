@@ -12,7 +12,8 @@ A second, smaller table gives each architecture's mean CPM over its seeds and
 the spread between them, the numbers the README's conclusions quote.
 
 Runs recorded before notebook 0.12.0 have no evaluation time; their cell
-shows a dash.
+shows a dash. A run whose summary has ``excluded_from_comparison`` (a failed
+training, kept as a record) is left out, and the reason must be given.
 """
 
 from __future__ import annotations
@@ -45,6 +46,10 @@ def load_runs(results_dir: Path) -> list[dict]:
         summary = json.loads(path.read_text(encoding="utf-8"))
         # The first run predates the input setting: it used single gray slices.
         if summary.get("input", {}).get("mode", "gray") != "stack":
+            continue
+        if "excluded_from_comparison" in summary:
+            if not str(summary["excluded_from_comparison"]).strip():
+                raise ValueError(f"{path}: excluded_from_comparison needs a reason")
             continue
         architecture = summary["model"].get("architecture")
         if architecture not in NAMES:

@@ -96,3 +96,16 @@ def test_means_average_each_architecture_over_its_seeds():
         "| YOLOv5su | 2 | 0.859 | 0.026 |",
         "| Faster R-CNN | 1 | 0.756 | – |",
     ]
+
+
+def test_failed_runs_are_left_out_only_with_a_reason(tmp_path):
+    write(tmp_path, "a", summary("yolo26s", 0))
+    failed = summary("rtdetr-l", 0)
+    failed["excluded_from_comparison"] = "training diverged after warmup"
+    write(tmp_path, "b", failed)
+    runs = architecture_table.load_runs(tmp_path)
+    assert [r["model"]["architecture"] for r in runs] == ["yolo26s"]
+    failed["excluded_from_comparison"] = " "
+    (tmp_path / "b" / "summary.json").write_text(json.dumps(failed), encoding="utf-8")
+    with pytest.raises(ValueError, match="reason"):
+        architecture_table.load_runs(tmp_path)
