@@ -400,6 +400,16 @@ training, not the architecture. The table leaves the run out
 The failure was visible on the validation subset, so changing the recipe
 uses no test-set information.
 
+The next runs train RT-DETR-L with its own recipe instead: AdamW at a
+learning rate of 1e-4 with weight decay 1e-4, as in the RT-DETR paper (its
+lower backbone learning rate and its gradient clipping have no Ultralytics
+setting). Before spending more Kaggle quota, a local check on 50 subset-0
+scans trained both recipes for four epochs: with MuSGD, validation mAP50-95
+fell to 0 at epoch 3, when warmup reached the full learning rate, as on
+Kaggle; with AdamW it rose every epoch, to 0.099 at epoch 4
+([`recipe_check.json`](results/rtdetr-l-recipe-check/recipe_check.json)).
+That shows training survives warmup, not how well RT-DETR-L will do.
+
 ![RT-DETR-L validation mAP50-95 and learning rate by epoch: the collapse when warmup ends](results/luna16-subset9-rtdetr-l-stack-diverged/training_curves.png)
 
 ## What is implemented
