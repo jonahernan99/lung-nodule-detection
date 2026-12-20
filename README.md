@@ -20,7 +20,9 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > on the 2.5D input. Over two seeds each, the newest YOLO (YOLO26s, mean CPM
 > 0.867) is not detectably better than YOLOv5su (0.854); a two-stage Faster
 > R-CNN is clearly worse on both of its seeds (mean 0.757) and four times larger.
-> RT-DETR is next, then all ten LUNA16 folds.
+> RT-DETR-L's first run diverged during training with Ultralytics' automatic
+> optimizer and is left out; it is being retrained with its own recipe, then
+> all ten LUNA16 folds follow.
 
 ## Background
 
