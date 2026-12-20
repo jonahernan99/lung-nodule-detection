@@ -297,9 +297,13 @@ How the comparison is kept fair:
 - **Two seeds per model,** as for the input comparison, since one run can
   mislead (see the local Eigen-CAM result above).
 
-Two differences remain by design: each family keeps its usual augmentation
-(Ultralytics' mosaic and color changes, horizontal flips for Faster R-CNN), and
-Eigen-CAM is computed for the Ultralytics models only.
+Three differences remain by design: each family keeps its usual augmentation
+(Ultralytics' mosaic and color changes, horizontal flips for Faster R-CNN);
+each model trains with its family's usual optimizer (Ultralytics' automatic
+choice for the YOLO models, SGD with a cosine schedule for Faster R-CNN, and
+AdamW at 1e-4 for RT-DETR, as in its paper, after Ultralytics' automatic
+choice made it diverge; see below); and Eigen-CAM is computed for the
+Ultralytics models only.
 
 **Results so far** (2.5D input, 88 test scans; the table is generated from the
 result files by [`scripts/architecture_table.py`](scripts/architecture_table.py),
