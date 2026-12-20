@@ -1,0 +1,160 @@
+{
+  "description": "RT-DETR-L on the 2.5D input, seed 1, with Ultralytics' automatic optimizer choice: a run with a superseded recipe, kept as a record (lungnodule 0.14 notebook, QUICK_RUN = False)",
+  "date": "2026-12-20",
+  "excluded_from_comparison": "Trained with the optimizer recipe that was replaced on 2026-12-19 (version 0.15.0), before this run finished and its score was known. The comparison uses RT-DETR-L runs with its own recipe, AdamW at 1e-4; this score is reported next to the table, not in it.",
+  "diagnosis": "Same optimizer as seed 0 (optimizer = auto: MuSGD, lr0 0.01, 0.029 in the largest parameter group after warmup). Validation mAP50-95 collapsed at the end of warmup here too (0.129 at epoch 2, 0.004 at epoch 6), but this seed recovered, to 0.403 at epoch 55. It never settled: from epoch 4 on it changed by 0.065 per epoch on average, against 0.012 for YOLO26s seed 1, and fell as low as 0.031 at epoch 67.",
+  "data": {
+    "dataset": "LUNA16 (Kaggle: vafaeii/luna16)",
+    "train_subsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation_subset": 8,
+    "test_subset": 9
+  },
+  "input": {
+    "mode": "stack",
+    "stack_mm": 2.0,
+    "window": [
+      -600.0,
+      1500.0
+    ]
+  },
+  "model": {
+    "architecture": "rtdetr-l",
+    "weights": "Ultralytics rtdetr-l.pt, COCO-pretrained",
+    "parameters": 32970476,
+    "image_size": 512,
+    "epochs": 100,
+    "patience": 20,
+    "epochs_run": 75,
+    "best_epoch": 55,
+    "best_validation_map50_95": 0.40263,
+    "batch": 16,
+    "seed": 1,
+    "optimizer": "optimizer = auto: MuSGD, lr0 0.01, momentum 0.9, linear decay to lrf 0.01, 3 warmup epochs, nominal batch 64",
+    "augmentation": "Ultralytics defaults with hue and saturation off (2.5D input)",
+    "evaluated_checkpoint": "best.pt (best validation mAP50-95: epoch 55)",
+    "resumed": false
+  },
+  "cost": {
+    "train_seconds": 31598.9,
+    "seconds_per_epoch": 421.3,
+    "eval_seconds": 912.8,
+    "eval_seconds_per_scan": 10.37,
+    "note": "One Kaggle session; the GPU model is not recorded, so times compare only roughly between runs"
+  },
+  "test": {
+    "scans": 88,
+    "nodules": 105,
+    "candidates": 24260,
+    "found_nodules": 96,
+    "false_positives": 23247,
+    "fp_rates": [
+      0.125,
+      0.25,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "sensitivities": [
+      0.26666666666666666,
+      0.4380952380952381,
+      0.6285714285714286,
+      0.7904761904761904,
+      0.8380952380952381,
+      0.8571428571428571,
+      0.8952380952380953
+    ],
+    "cpm": 0.673469387755102,
+    "cpm_interval": {
+      "lower": 0.5795899114362726,
+      "upper": 0.7598046127913384,
+      "confidence": 0.95,
+      "samples": 1000
+    }
+  },
+  "comparisons": {
+    "with_yolov5su_stack": {
+      "baseline": "YOLOv5su, seed 0, 2.5D input",
+      "cpm_difference": -0.18775510204081647,
+      "paired_interval": {
+        "lower": -0.2741781309742473,
+        "upper": -0.11094240580847722,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_yolov5su_stack_seed1": {
+      "baseline": "YOLOv5su, seed 1, 2.5D input",
+      "cpm_difference": -0.17278911564625854,
+      "paired_interval": {
+        "lower": -0.26501462247429974,
+        "upper": -0.08995817270414014,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_yolo26s_stack": {
+      "baseline": "YOLO26s, seed 0, 2.5D input",
+      "cpm_difference": -0.198639455782313,
+      "paired_interval": {
+        "lower": -0.28294232329312,
+        "upper": -0.12064733480591093,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_yolo26s_stack_seed1": {
+      "baseline": "YOLO26s, seed 1, 2.5D input",
+      "cpm_difference": -0.18911564625850352,
+      "paired_interval": {
+        "lower": -0.2742557262266609,
+        "upper": -0.10875929811176795,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_fasterrcnn_stack": {
+      "baseline": "Faster R-CNN, seed 0, 2.5D input",
+      "cpm_difference": -0.08299319727891141,
+      "paired_interval": {
+        "lower": -0.18904873861770397,
+        "upper": 0.018225611597704697,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_fasterrcnn_stack_seed1": {
+      "baseline": "Faster R-CNN, seed 1, 2.5D input",
+      "cpm_difference": -0.0843537414965988,
+      "paired_interval": {
+        "lower": -0.18561656005685864,
+        "upper": 0.012027687401972664,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "method": "paired bootstrap over the same 88 test scans (lungnodule compare, seed 0)"
+  },
+  "eigencam": "Computed by the notebook but not reported: the maps will be reported for the runs with RT-DETR's own recipe",
+  "verification": "Re-scored offline with lungnodule score and with the Python 3 port of the official LUNA16 algorithm (tests/test_froc_official.py): CPM 0.6735 in both, identical to the Kaggle run.",
+  "files": {
+    "candidates.csv": "The run's 24,260 candidates in the LUNA16 submission format",
+    "froc.png": "Scan-level FROC curve",
+    "training_history.csv": "Per-epoch losses, validation metrics and learning rates (results.csv of the run)",
+    "training_curves.png": "Validation mAP50-95 by epoch of both RT-DETR-L seeds with this recipe, and of YOLO26s seed 1 for comparison",
+    "run.json": "Run record written by the notebook",
+    "test_scans.txt": "Series UIDs of the 88 test scans (LUNA16 subset 9)",
+    "by_size.json": "Detected nodules by size at 0.125, 1 and 8 false positives per scan",
+    "comparison_with_*.json": "Paired CPM comparisons with every other 2.5D run (lungnodule compare)"
+  }
+}
