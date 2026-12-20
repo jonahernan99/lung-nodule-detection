@@ -20,9 +20,9 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > on the 2.5D input. Over two seeds each, the newest YOLO (YOLO26s, mean CPM
 > 0.867) is not detectably better than YOLOv5su (0.854); a two-stage Faster
 > R-CNN is clearly worse on both of its seeds (mean 0.757) and four times larger.
-> RT-DETR-L's first run diverged during training with Ultralytics' automatic
-> optimizer and is left out; it is being retrained with its own recipe, then
-> all ten LUNA16 folds follow.
+> RT-DETR-L trained unstably on both seeds with Ultralytics' automatic optimizer
+> (CPM 0.214 and 0.673); it is being retrained with its own recipe, then all ten
+> LUNA16 folds follow.
 
 ## Background
 
@@ -304,7 +304,7 @@ Three differences remain by design: each family keeps its usual augmentation
 each model trains with its family's usual optimizer (Ultralytics' automatic
 choice for the YOLO models, SGD with a cosine schedule for Faster R-CNN, and
 AdamW at 1e-4 for RT-DETR, as in its paper, after Ultralytics' automatic
-choice made it diverge; see below); and Eigen-CAM is computed for the
+choice made its training unstable; see below); and Eigen-CAM is computed for the
 Ultralytics models only.
 
 **Results so far** (2.5D input, 88 test scans; the table is generated from the
@@ -389,18 +389,36 @@ and a test fails if it drifts from them):
 
 ![Faster R-CNN seed 1 training loss and validation mAP50-95 by epoch, with the resumed session shaded](results/luna16-subset9-fasterrcnn-stack-seed1/training_curves.png)
 
-**RT-DETR-L's first run failed in training, and is kept as a record, not a
-result.** With Ultralytics' automatic optimizer choice, the same one that
-trained YOLO26s normally (MuSGD at a base learning rate of 0.01, reaching
-0.029 in its largest parameter group), validation mAP50-95 rose to 0.309 at
-epoch 2 and fell to 0.008 at epoch 3, the epoch the learning-rate warmup
-ended. It never recovered above 0.27, and early stopping ended the run at
-epoch 22. The evaluated checkpoint is therefore epoch 2, and its CPM of 0.214
-(re-scored offline with the official algorithm) measures two epochs of
-training, not the architecture. The table leaves the run out
-([`summary.json`](results/luna16-subset9-rtdetr-l-stack-diverged/summary.json)).
-The failure was visible on the validation subset, so changing the recipe
-uses no test-set information.
+**RT-DETR-L's first two runs used the wrong optimizer for it, and are kept as
+a record, not in the table.** Both seeds trained with Ultralytics' automatic
+choice, the same one that trained YOLO26s normally: MuSGD at a base learning
+rate of 0.01, reaching 0.029 in its largest parameter group. Validation
+mAP50-95 collapsed in both when the learning-rate warmup ended:
+
+| Seed | Before the collapse | After | Best epoch | Epochs run | Test CPM (95% CI) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 0.309 (epoch 2) | 0.008 (epoch 3) | 2 (0.309) | 22 | 0.214 (0.153–0.289) |
+| 1 | 0.129 (epoch 2) | 0.004 (epoch 6) | 55 (0.403) | 75 | 0.673 (0.580–0.760) |
+
+- **Seed 1 recovered, but never settled.** After warmup, its validation
+  mAP50-95 changed by 0.065 from one epoch to the next on average, against
+  0.012 for YOLO26s, and was still falling to 0.031 at epoch 67. That points
+  to a learning rate too high for this model, so a good epoch is partly luck:
+  the same recipe gave one useless and one usable detector
+  ([seed 0](results/luna16-subset9-rtdetr-l-stack-diverged/summary.json),
+  [seed 1](results/luna16-subset9-rtdetr-l-stack-auto-optimizer-seed1/summary.json)).
+- **Even the seed that recovered is clearly worse than every YOLO run,** by
+  0.173 to 0.199 CPM, with all four paired 95% intervals below zero. Against
+  Faster R-CNN the difference is not conclusive (-0.083 and -0.084, intervals
+  from -0.189 to +0.018). It finds 96 of the 105 nodules at some score but
+  ranks small ones low: none of the 45 under 6 mm at 1/8 false positive per
+  scan, where YOLO26s seed 1 finds 22.
+- **Why they stay out of the table:** the recipe was replaced in version
+  0.15.0, after seed 0 failed on the validation subset and before seed 1's
+  score was known. Leaving out only the low score, or keeping only the better
+  one, would bias the comparison.
+
+![Validation mAP50-95 by epoch of both RT-DETR-L seeds and of YOLO26s with the same optimizer choice](results/luna16-subset9-rtdetr-l-stack-auto-optimizer-seed1/training_curves.png)
 
 The next runs train RT-DETR-L with its own recipe instead: AdamW at a
 learning rate of 1e-4 with weight decay 1e-4, as in the RT-DETR paper (its
@@ -411,8 +429,6 @@ fell to 0 at epoch 3, when warmup reached the full learning rate, as on
 Kaggle; with AdamW it rose every epoch, to 0.099 at epoch 4
 ([`recipe_check.json`](results/rtdetr-l-recipe-check/recipe_check.json)).
 That shows training survives warmup, not how well RT-DETR-L will do.
-
-![RT-DETR-L validation mAP50-95 and learning rate by epoch: the collapse when warmup ends](results/luna16-subset9-rtdetr-l-stack-diverged/training_curves.png)
 
 ## What is implemented
 
