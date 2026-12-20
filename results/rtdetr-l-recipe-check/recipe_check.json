@@ -1,0 +1,78 @@
+{
+  "purpose": "Check, before another Kaggle run, whether RT-DETR-L's collapse at the end of warmup comes from the optimizer: Ultralytics' automatic choice on the full dataset (MuSGD, lr0 0.01) against RT-DETR's own recipe (AdamW, lr0 1e-4, weight decay 1e-4).",
+  "date": "2026-12-19",
+  "setup": {
+    "data": "50 readable scans of LUNA16 subset 0 available locally (4 of 54 lacked their .raw file): the first 40 scans in UID order for training, the rest for validation; 2.5D input (2 mm), 40 background slices per scan; 1,887 training and 463 validation slices. Not the comparison's split: a diagnostic only.",
+    "model": "Ultralytics rtdetr-l.pt (COCO-pretrained), image size 512, batch 8 (nominal batch 64 by gradient accumulation, as on Kaggle), seed 0, epochs = 100 for the schedule, stopped early by hand",
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "ultralytics": "8.4.230",
+    "musgd": {
+      "optimizer": "MuSGD",
+      "lr0": 0.01,
+      "momentum": 0.9,
+      "warmup_bias_lr": 0.0,
+      "note": "set explicitly: on this small dataset optimizer=auto would pick AdamW instead"
+    },
+    "adamw": {
+      "optimizer": "AdamW",
+      "lr0": 0.0001,
+      "weight_decay": 0.0001,
+      "warmup_bias_lr": 0.0
+    }
+  },
+  "validation": {
+    "musgd": [
+      {
+        "epoch": 1,
+        "map50": 0.01715,
+        "map50_95": 0.00352,
+        "largest_learning_rate": 0.00995763
+      },
+      {
+        "epoch": 2,
+        "map50": 0.02584,
+        "map50_95": 0.00496,
+        "largest_learning_rate": 0.01976
+      },
+      {
+        "epoch": 3,
+        "map50": 0.0,
+        "map50_95": 0.0,
+        "largest_learning_rate": 0.0293645
+      },
+      {
+        "epoch": 4,
+        "map50": 0.00041,
+        "map50_95": 6e-05,
+        "largest_learning_rate": 0.029109
+      }
+    ],
+    "adamw": [
+      {
+        "epoch": 1,
+        "map50": 0.0,
+        "map50_95": 0.0,
+        "largest_learning_rate": 3.31921e-05
+      },
+      {
+        "epoch": 2,
+        "map50": 0.0766,
+        "map50_95": 0.04051,
+        "largest_learning_rate": 6.58668e-05
+      },
+      {
+        "epoch": 3,
+        "map50": 0.14482,
+        "map50_95": 0.05448,
+        "largest_learning_rate": 9.78816e-05
+      },
+      {
+        "epoch": 4,
+        "map50": 0.26042,
+        "map50_95": 0.09854,
+        "largest_learning_rate": 9.703e-05
+      }
+    ]
+  },
+  "result": "With MuSGD, validation mAP50-95 stayed near zero and fell to 0 at epoch 3, when warmup reached the full learning rate, as on Kaggle. With AdamW it rose every epoch through the end of warmup, to 0.099 at epoch 4. Both runs were stopped after epoch 4: the check asks only whether training survives warmup."
+}
