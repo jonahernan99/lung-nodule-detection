@@ -1,0 +1,96 @@
+{
+  "description": "RT-DETR-L on the 2.5D input, seed 0, with Ultralytics' automatic optimizer choice: a failed training kept as a record (lungnodule 0.14 notebook, QUICK_RUN = False)",
+  "date": "2026-12-19",
+  "excluded_from_comparison": "Training diverged when the learning-rate warmup ended: validation mAP50-95 fell from 0.309 at epoch 2 to 0.008 at epoch 3 and stayed below 0.27 until early stopping at epoch 22. The evaluated best.pt is the epoch-2 checkpoint, so the CPM reflects two epochs of training, not the architecture.",
+  "diagnosis": "optimizer = auto chose MuSGD with lr0 0.01 (the largest parameter group reached 0.029 at the end of warmup), the same choice as for YOLO26s, which trained normally. RT-DETR's own recipe uses AdamW at a learning rate of 1e-4.",
+  "data": {
+    "dataset": "LUNA16 (Kaggle: vafaeii/luna16)",
+    "train_subsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation_subset": 8,
+    "test_subset": 9
+  },
+  "input": {
+    "mode": "stack",
+    "stack_mm": 2.0,
+    "window": [
+      -600.0,
+      1500.0
+    ]
+  },
+  "model": {
+    "architecture": "rtdetr-l",
+    "weights": "Ultralytics rtdetr-l.pt, COCO-pretrained",
+    "parameters": 32970476,
+    "image_size": 512,
+    "epochs": 100,
+    "patience": 20,
+    "epochs_run": 22,
+    "best_epoch": 2,
+    "best_validation_map50_95": 0.30945,
+    "batch": 16,
+    "seed": 0,
+    "optimizer": "optimizer = auto: MuSGD, lr0 0.01, momentum 0.9, linear decay to lrf 0.01, 3 warmup epochs, nominal batch 64",
+    "augmentation": "Ultralytics defaults with hue and saturation off (2.5D input)",
+    "evaluated_checkpoint": "best.pt (best validation mAP50-95: epoch 2)",
+    "resumed": false
+  },
+  "cost": {
+    "train_seconds": 8633.38,
+    "seconds_per_epoch": 392.4,
+    "eval_seconds": 857.4,
+    "eval_seconds_per_scan": 9.74,
+    "note": "One Kaggle session; the GPU model is not recorded, so times compare only roughly between runs"
+  },
+  "test": {
+    "scans": 88,
+    "nodules": 105,
+    "candidates": 94229,
+    "found_nodules": 48,
+    "false_positives": 93586,
+    "fp_rates": [
+      0.125,
+      0.25,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "sensitivities": [
+      0.05714285714285714,
+      0.06666666666666667,
+      0.09523809523809523,
+      0.14285714285714285,
+      0.29523809523809524,
+      0.4095238095238095,
+      0.42857142857142855
+    ],
+    "cpm": 0.21360544217687075,
+    "cpm_interval": {
+      "lower": 0.15253833736884587,
+      "upper": 0.28943965517241377,
+      "confidence": 0.95,
+      "samples": 1000
+    }
+  },
+  "eigencam": "Computed by the notebook but not reported: maps of a model trained for two epochs say nothing about RT-DETR",
+  "verification": "Re-scored offline with lungnodule score and with the Python 3 port of the official LUNA16 algorithm (tests/test_froc_official.py): CPM 0.2136 in both, identical to the Kaggle run.",
+  "files": {
+    "candidates.csv": "The run's 94,229 candidates in the LUNA16 submission format",
+    "froc.png": "Scan-level FROC curve",
+    "training_history.csv": "Per-epoch losses, validation metrics and learning rates (results.csv of the run)",
+    "training_curves.png": "Validation mAP50-95 and the largest learning rate by epoch: the collapse at the end of warmup",
+    "run.json": "Run record written by the notebook",
+    "test_scans.txt": "Series UIDs of the 88 test scans (LUNA16 subset 9)",
+    "by_size.json": "Detected nodules by size at 0.125, 1 and 8 false positives per scan"
+  }
+}
