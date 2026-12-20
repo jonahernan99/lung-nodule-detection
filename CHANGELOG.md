@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.1] - 2026-12-20
+
+### Added
+
+- RT-DETR-L on the 2.5D input, seed 1, with the optimizer recipe replaced in
+  0.15.0, in `results/luna16-subset9-rtdetr-l-stack-auto-optimizer-seed1/`:
+  CPM 0.673 (95% CI 0.580 to 0.760, re-scored with the official algorithm).
+  Training collapsed after warmup as for seed 0 but recovered, without
+  settling. Compared with all six runs in the table, and left out of it
+  because its recipe had already been replaced.
+- Per-epoch training history of both YOLO26s runs.
+
+### Changed
+
+- The README, the code comments and the notebook describe both seeds: the
+  automatic optimizer makes RT-DETR-L's training unstable, it does not always
+  make it fail.
+
 ## [0.15.0] - 2026-12-19
 
 ### Added
