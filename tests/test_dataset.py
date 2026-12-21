@@ -94,3 +94,16 @@ def test_input_config_is_saved_and_read_back(mini_luna, tmp_path):
 
 def test_datasets_without_a_config_file_used_gray_slices(tmp_path):
     assert load_input_config(tmp_path) == InputConfig()
+
+
+def test_without_export_only_the_split_and_input_files_are_written(mini_luna, tmp_path):
+    root, annotations = mini_luna
+    out = tmp_path / "dataset"
+    config = InputConfig(mode="stack", stack_mm=2.0)
+    summary = build_dataset(root, annotations, out, input_config=config, export=False)
+    assert summary.scans == {"train": 2, "val": 1, "test": 1}
+    assert summary.slices == {"train": 0, "val": 0}
+    assert not (out / "train").exists() and not (out / "val").exists()
+    with (out / "splits.csv").open(encoding="utf-8") as handle:
+        assert len(list(csv.DictReader(handle))) == 4
+    assert load_input_config(out) == config

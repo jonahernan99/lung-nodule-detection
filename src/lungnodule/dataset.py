@@ -73,14 +73,16 @@ def build_dataset(
     max_scans_per_split: int | None = None,
     input_config: InputConfig | None = None,
     seed: int = 0,
+    export: bool = True,
     progress: Callable[[str, str, int], None] | None = None,
 ) -> DatasetSummary:
     """Export train and validation slices with YOLO labels, split by LUNA16 subset.
 
     ``max_scans_per_split`` limits the export for quick experiments, such as a
     first run on a free GPU. ``input_config`` chooses gray or stacked (2.5D)
-    slices and is saved to ``preprocessing.json``. ``progress`` is called with
-    ``(uid, split, slices)`` after each scan.
+    slices and is saved to ``preprocessing.json``. ``export=False`` writes only
+    ``splits.csv`` and ``preprocessing.json``, all that evaluating trained weights
+    needs. ``progress`` is called with ``(uid, split, slices)`` after each scan.
     """
     input_config = input_config or InputConfig()
     out_dir = Path(out_dir)
@@ -105,7 +107,7 @@ def build_dataset(
             subset, path = scans[uid]
             split = split_of[uid]
             writer.writerow([uid, subset, split])
-            if split not in EXPORTED_SPLITS:
+            if not export or split not in EXPORTED_SPLITS:
                 continue
             if max_scans_per_split is not None and exported[split] >= max_scans_per_split:
                 continue

@@ -62,7 +62,8 @@ def test_run_info_is_written_and_downloaded(code):
 
 def test_faster_rcnn_trains_and_evaluates_with_its_own_code(code):
     text = "\n".join(code)
-    assert text.count('if MODEL == "fasterrcnn":') == 3  # train, evaluate, skip Eigen-CAM
+    # Evaluate-only parameter count, train, evaluate, skip Eigen-CAM.
+    assert text.count('if MODEL == "fasterrcnn":') == 4
     assert "train_faster_rcnn(" in text and "faster_rcnn_detector(WEIGHTS" in text
 
 
@@ -83,3 +84,12 @@ def test_every_model_pauses_inside_kaggles_limit_and_can_resume(code):
     train = next(i for i, source in enumerate(code) if "train_faster_rcnn(" in source)
     for source in code[train + 1 :]:
         assert source.startswith("if not TRAINING_DONE:\n    print(PAUSED)\nelse:\n")
+
+
+def test_a_finished_run_can_be_evaluated_again_without_training(code):
+    assert settings(code)["EVALUATE_ONLY"] is False
+    joined = "\n".join(code)
+    assert "export=not EVALUATE_ONLY" in joined
+    assert 'rglob(f"{RUN_NAME}/weights/best.pt")' in joined
+    assert "Set RESUME or EVALUATE_ONLY, not both" in joined
+    assert '"evaluate_only": EVALUATE_ONLY' in joined
