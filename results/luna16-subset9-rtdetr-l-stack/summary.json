@@ -1,0 +1,184 @@
+{
+  "description": "RT-DETR-L on the 2.5D input, seed 0, with its own optimizer recipe (AdamW, lr0 1e-4), evaluated with the capped merge of version 0.16.0 (lungnodule 0.16 notebook, QUICK_RUN = False)",
+  "date": "2026-12-21",
+  "data": {
+    "dataset": "LUNA16 (Kaggle: vafaeii/luna16)",
+    "train_subsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation_subset": 8,
+    "test_subset": 9
+  },
+  "input": {
+    "mode": "stack",
+    "stack_mm": 2.0,
+    "window": [
+      -600.0,
+      1500.0
+    ]
+  },
+  "model": {
+    "architecture": "rtdetr-l",
+    "weights": "Ultralytics rtdetr-l.pt, COCO-pretrained",
+    "parameters": 32970476,
+    "image_size": 512,
+    "epochs": 100,
+    "patience": 20,
+    "epochs_run": 27,
+    "best_epoch": 7,
+    "best_validation_map50_95": 0.49058,
+    "batch": 16,
+    "seed": 0,
+    "optimizer": "AdamW, lr0 1e-4, weight decay 1e-4, linear decay to lrf 0.01, 3 warmup epochs (warmup_bias_lr 0), nominal batch 64 (ultralytics_training.RECIPES)",
+    "augmentation": "Ultralytics defaults with hue and saturation off (2.5D input)",
+    "evaluated_checkpoint": "best.pt (best validation mAP50-95: epoch 7)",
+    "resumed": false
+  },
+  "training": "Stable: from epoch 4 on, validation mAP50-95 changed by 0.014 per epoch on average (YOLO26s seed 1: 0.012; RT-DETR-L with MuSGD, seed 1: 0.065). It peaked at epoch 7 and early stopping ended training at epoch 27. RT-DETR's grid_sampler backward pass is not deterministic on CUDA, so the same seed does not give the same weights.",
+  "earlier_training": "The same seed and recipe were first trained on 2026-12-20 (validation mAP50-95 0.49338 at epoch 7 of 27) and evaluated with the merge before 0.16.0, which scored CPM 0.605 (83 of 105 nodules, 70,758 candidates). That evaluation exposed the merge bug (results/rtdetr-l-merge-check). This run, the first trained and evaluated with the fixed pipeline, is the seed-0 run of the comparison; the rule was set before any re-scoring of the earlier weights.",
+  "cost": {
+    "train_seconds": 9204.82,
+    "seconds_per_epoch": 340.9,
+    "eval_seconds": 896.7,
+    "eval_seconds_per_scan": 10.19,
+    "note": "One Kaggle session; the GPU model is not recorded, so times compare only roughly between runs"
+  },
+  "test": {
+    "scans": 88,
+    "nodules": 105,
+    "candidates": 85222,
+    "found_nodules": 94,
+    "false_positives": 84138,
+    "fp_rates": [
+      0.125,
+      0.25,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "sensitivities": [
+      0.4380952380952381,
+      0.6952380952380952,
+      0.7714285714285715,
+      0.8476190476190476,
+      0.8666666666666667,
+      0.8857142857142857,
+      0.8857142857142857
+    ],
+    "cpm": 0.7700680272108844,
+    "cpm_interval": {
+      "lower": 0.6666000000000001,
+      "upper": 0.8783096926713947,
+      "confidence": 0.95,
+      "samples": 1000
+    }
+  },
+  "comparisons": {
+    "with_yolov5su_stack": {
+      "baseline": "YOLOv5su, seed 0, 2.5D input",
+      "cpm_difference": -0.09115646258503407,
+      "paired_interval": {
+        "lower": -0.1974359070520994,
+        "upper": 0.005911682945869225,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_yolov5su_stack_seed1": {
+      "baseline": "YOLOv5su, seed 1, 2.5D input",
+      "cpm_difference": -0.07619047619047614,
+      "paired_interval": {
+        "lower": -0.19104935761912503,
+        "upper": 0.03446344383746142,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_yolo26s_stack": {
+      "baseline": "YOLO26s, seed 0, 2.5D input",
+      "cpm_difference": -0.10204081632653061,
+      "paired_interval": {
+        "lower": -0.19842958459979754,
+        "upper": -0.004968133432775098,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_yolo26s_stack_seed1": {
+      "baseline": "YOLO26s, seed 1, 2.5D input",
+      "cpm_difference": -0.09251700680272112,
+      "paired_interval": {
+        "lower": -0.19267778053961218,
+        "upper": 0.009540816326530564,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_fasterrcnn_stack": {
+      "baseline": "Faster R-CNN, seed 0, 2.5D input",
+      "cpm_difference": 0.013605442176870985,
+      "paired_interval": {
+        "lower": -0.09802246479987356,
+        "upper": 0.12342884882108195,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_fasterrcnn_stack_seed1": {
+      "baseline": "Faster R-CNN, seed 1, 2.5D input",
+      "cpm_difference": 0.012244897959183598,
+      "paired_interval": {
+        "lower": -0.09253042501404234,
+        "upper": 0.12070572653096927,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "method": "paired bootstrap over the same 88 test scans (lungnodule compare, seed 0)"
+  },
+  "eigencam": {
+    "candidates": 200,
+    "scans": 70,
+    "whole_slice_auc": 0.5041139240506329,
+    "whole_slice_interval": [
+      0.3811955139077341,
+      0.639153269466152
+    ],
+    "local_auc": 0.510759493670886,
+    "local_interval": [
+      0.3964665436604212,
+      0.6125975529100529
+    ],
+    "local_window_cells": 4,
+    "difference": 0.006645569620253089,
+    "paired_interval": [
+      -0.15428909558378706,
+      0.1497968784244966
+    ],
+    "share_of_draws_not_better": 0.478,
+    "method": "AUC of box energy, nodules vs false positives among the top 200 candidates; percentile bootstrap resampling scans (lungnodule compare-explanations)"
+  },
+  "near_misses": "Several of the 11 nodules never found have a high-scoring candidate just outside the nodule (for example 4.2 mm from a 6.4 mm nodule at 0.83, 9.7 mm from a 12.1 mm nodule at 0.885, 13.1 mm from a 20.2 mm nodule at 0.864). The candidate center may be pulled off the nodule by the many low-confidence RT-DETR boxes still linked within 20 mm. Not changed here: any further change to the merge is to be chosen on non-test scans and applied to every model.",
+  "verification": "Re-scored offline with lungnodule score and with the Python 3 port of the official LUNA16 algorithm (tests/test_froc_official.py): CPM 0.7701 in both, identical to the Kaggle run.",
+  "files": {
+    "candidates.csv": "The run's 85,222 candidates in the LUNA16 submission format",
+    "froc.png": "Scan-level FROC curve",
+    "training_history.csv": "Per-epoch losses, validation metrics and learning rates (results.csv of the run)",
+    "training_curves.png": "Validation mAP50-95 by epoch of this run, of the earlier training with the same seed and recipe, of RT-DETR-L with MuSGD (seed 1) and of YOLO26s seed 1",
+    "run.json": "Run record written by the notebook",
+    "test_scans.txt": "Series UIDs of the 88 test scans (LUNA16 subset 9)",
+    "by_size.json": "Detected nodules by size at 0.125, 1 and 8 false positives per scan",
+    "comparison_with_*.json": "Paired CPM comparisons with every other 2.5D run (lungnodule compare)",
+    "eigencam.*, eigencam_local.*": "Whole-slice and local Eigen-CAM reports for the top 200 candidates",
+    "eigencam_comparison.json": "Paired comparison of the two maps (lungnodule compare-explanations)"
+  }
+}

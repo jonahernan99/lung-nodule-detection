@@ -1,0 +1,18 @@
+{
+  "model": "rtdetr-l",
+  "input_mode": "stack",
+  "seed": 0,
+  "epochs_run": 27,
+  "best_epoch": 7,
+  "best_fitness": 0.49058,
+  "train_seconds": 9204.82,
+  "parameters": 32970476,
+  "eval_seconds": 896.7,
+  "test_scans": 88,
+  "eval_seconds_per_scan": 10.19,
+  "batch": 16,
+  "max_epochs": 100,
+  "patience": 20,
+  "quick_run": false,
+  "evaluate_only": false
+}
