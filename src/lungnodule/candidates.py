@@ -3,9 +3,19 @@
 A 2D detector usually finds one nodule on several neighbouring slices. Scan-
 level evaluation expects one candidate per nodule, so detections are linked
 when they lie on nearby slices and their centers are closer than the larger
-of their in-plane radii. Each group of linked detections becomes one
+of their in-plane radii, up to ``MAX_LINK_RADIUS_MM``. Each group of linked detections becomes one
 candidate, placed at the confidence-weighted mean of its detections and
 scored with their highest confidence.
+
+The cap matters for detectors that return boxes far larger than any nodule.
+RT-DETR keeps up to 300 boxes per slice without non-maximum suppression, and
+some of them, at low confidence, cover most of the lungs (radius up to 200
+mm). Without the cap such a box links every detection inside it, and groups of
+thousands of detections spanning the whole scan pull the candidate's center
+far from the nodule the model found. A nodule is at most 30 mm across (a larger
+lesion is a mass), and the largest LUNA16 annotation is 32.3 mm, so a reach of
+20 mm leaves room for loose boxes. A box larger than that still becomes a
+candidate of its own; it only stops linking others.
 """
 
 from __future__ import annotations
@@ -18,6 +28,9 @@ import numpy as np
 from lungnodule.annotations import Candidate
 from lungnodule.geometry import voxel_to_world
 from lungnodule.preprocess import CTScan
+
+#: Largest distance, in mm, at which two detections' centers link.
+MAX_LINK_RADIUS_MM = 20.0
 
 
 @dataclass(frozen=True)
@@ -52,12 +65,14 @@ def merge_detections(
     series_uid: str,
     *,
     max_slice_gap: int = 1,
+    max_link_radius_mm: float = MAX_LINK_RADIUS_MM,
 ) -> list[Candidate]:
     """Group detections of the same nodule and return one candidate per group.
 
     Two detections are linked when they are at most ``max_slice_gap`` slices
     apart (0 means the same slice) and their centers are within the larger of
-    their in-plane radii. Candidates are returned from most to least confident.
+    their in-plane radii, but never more than ``max_link_radius_mm`` apart.
+    Candidates are returned from most to least confident.
     """
     if not detections:
         return []
@@ -80,7 +95,10 @@ def merge_detections(
                 continue
             dx_mm = (voxels[here, 0][:, None] - voxels[there, 0][None, :]) * spacing_x
             dy_mm = (voxels[here, 1][:, None] - voxels[there, 1][None, :]) * spacing_y
-            reach = np.maximum(radii_mm[here][:, None], radii_mm[there][None, :])
+            reach = np.minimum(
+                np.maximum(radii_mm[here][:, None], radii_mm[there][None, :]),
+                max_link_radius_mm,
+            )
             linked = np.hypot(dx_mm, dy_mm) <= reach
             if dz == 0:
                 linked = np.triu(linked, k=1)  # same slice: each pair once, no self-links

@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from lungnodule.annotations import Nodule
-from lungnodule.candidates import SliceDetection, merge_detections
+from lungnodule.candidates import MAX_LINK_RADIUS_MM, SliceDetection, merge_detections
 from lungnodule.froc import compute_froc
 from lungnodule.preprocess import CTScan, nodule_boxes
 
@@ -132,3 +132,25 @@ def test_thousands_of_detections_are_merged_quickly():
     start = time.perf_counter()
     merge_detections(detections, SCAN, "uid")
     assert time.perf_counter() - start < 10  # pairwise Python loops took minutes
+
+
+def test_a_box_larger_than_any_nodule_does_not_link_the_detections_inside_it():
+    # A weak box over most of the slice (radius 49 mm) and two nodules 25 mm apart.
+    big = SliceDetection(5, 100.5, 50.5, 196.0, 98.0, 0.02)
+    nodules = [detection(5, x=50.5, size=8.0), detection(5, x=150.5, size=8.0, confidence=0.8)]
+    candidates = merge_detections([big, *nodules], SCAN, "uid")
+    assert sorted(c.probability for c in candidates) == [0.02, 0.8, 0.9]
+    # Without the cap the big box joins all three, centered between the nodules.
+    (joined,) = merge_detections([big, *nodules], SCAN, "uid", max_link_radius_mm=1e9)
+    assert joined.center[0] == pytest.approx(-50 + 100 * 0.5, abs=3)
+
+
+def test_the_cap_leaves_nodule_sized_boxes_unchanged():
+    # Up to 2 * MAX_LINK_RADIUS_MM across, merging is exactly as without a cap.
+    size = 2 * MAX_LINK_RADIUS_MM / SPACING[0]
+    detections = [
+        detection(z, x=100.5 + 30 * z, size=size, confidence=0.5 + z / 10) for z in range(4)
+    ]
+    capped = merge_detections(detections, SCAN, "uid")
+    uncapped = merge_detections(detections, SCAN, "uid", max_link_radius_mm=1e9)
+    assert capped == uncapped and len(capped) == 1
