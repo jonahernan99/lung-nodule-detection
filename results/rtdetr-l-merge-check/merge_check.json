@@ -1,0 +1,93 @@
+{
+  "purpose": "Find out why RT-DETR-L trained with AdamW (seed 0) reached the highest validation mAP50-95 of any model (0.493) but scored CPM 0.605 on the test scans (83 of 105 nodules found, 70,758 candidates), and check the fix: capping the distance at which slice detections link into one 3D candidate.",
+  "date": "2026-12-20",
+  "setup": {
+    "data": "The 50 readable scans of LUNA16 subset 0 available locally (61 nodules). Both models trained on subsets 0-7, so these are training scans: the scores below compare two ways of merging the same detections and say nothing about accuracy on new scans.",
+    "models": {
+      "rtdetr_adamw": "best.pt of the Kaggle run nodules-rtdetr-l-stack-seed0-test9 (AdamW recipe, v0.15.0)",
+      "yolo26s_s1": "best.pt of the Kaggle run nodules-yolo26s-stack-seed1-test9 (committed in results/luna16-subset9-yolo26s-stack-seed1)"
+    },
+    "detection": "lungnodule's own inference (2.5D stack, 2 mm), every slice, the same detections fed to both merges",
+    "scoring": "lungnodule.froc.compute_froc with annotations_excluded.csv, as in the comparison",
+    "ultralytics": "8.4.230"
+  },
+  "boxes": {
+    "rtdetr_adamw": {
+      "slice_detections": 220414,
+      "share_with_radius_above_20_mm": 0.2549,
+      "largest_radius_mm": 200.0,
+      "median_confidence_above_20_mm": 0.0172,
+      "highest_confidence_above_20_mm": 0.723
+    },
+    "yolo26s_s1": {
+      "slice_detections": 5215,
+      "share_with_radius_above_20_mm": 0.0,
+      "largest_radius_mm": 15.6
+    }
+  },
+  "cause": "RT-DETR keeps up to 300 boxes per slice without non-maximum suppression; a quarter of them, nearly all of low confidence, cover a large part of the lung. merge_detections linked two detections when their centers were within the larger of their radii, so these boxes chained thousands of detections across a scan into a single candidate (up to 15,502 detections) whose confidence-weighted center lay 60-170 mm from the nodule. The nodule's strong detection was absorbed and the candidate counted as a false positive. Per-slice non-maximum suppression does not help: the large boxes do not overlap the small ones enough to be suppressed.",
+  "fix": "merge_detections caps the linking reach at MAX_LINK_RADIUS_MM = 20 mm. A nodule is at most 30 mm across (the largest LUNA16 annotation is 32.3 mm), so detections of one nodule never need to link farther apart.",
+  "merge": {
+    "rtdetr_adamw": {
+      "uncapped": {
+        "candidates": 41037,
+        "found_nodules": 51,
+        "cpm": 0.6604,
+        "sensitivities": [
+          0.2131,
+          0.4098,
+          0.6885,
+          0.8033,
+          0.8361,
+          0.8361,
+          0.8361
+        ]
+      },
+      "capped_at_20_mm": {
+        "candidates": 49484,
+        "found_nodules": 60,
+        "cpm": 0.8431,
+        "sensitivities": [
+          0.5082,
+          0.7213,
+          0.8197,
+          0.9344,
+          0.9672,
+          0.9672,
+          0.9836
+        ]
+      }
+    },
+    "yolo26s_s1": {
+      "uncapped": {
+        "candidates": 2058,
+        "found_nodules": 61,
+        "cpm": 0.9344,
+        "sensitivities": [
+          0.7705,
+          0.8361,
+          0.9344,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "capped_at_20_mm": {
+        "candidates": 2058,
+        "found_nodules": 61,
+        "cpm": 0.9344,
+        "sensitivities": [
+          0.7705,
+          0.8361,
+          0.9344,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "conclusion": "The cap changes nothing for YOLO26s, whose boxes never exceed 16 mm, and restores RT-DETR's missed nodules (51 to 60 of 61). Every RT-DETR test score computed before the cap (both MuSGD seeds and the AdamW seed 0) understates the model and needs evaluating again; the notebook's EVALUATE_ONLY mode does this from the saved best.pt without retraining. Faster R-CNN's anchors reach 128 pixels, so its committed runs are evaluated again as a check."
+}

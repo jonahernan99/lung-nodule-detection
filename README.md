@@ -20,9 +20,10 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > on the 2.5D input. Over two seeds each, the newest YOLO (YOLO26s, mean CPM
 > 0.867) is not detectably better than YOLOv5su (0.854); a two-stage Faster
 > R-CNN is clearly worse on both of its seeds (mean 0.757) and four times larger.
-> RT-DETR-L trained unstably on both seeds with Ultralytics' automatic optimizer
-> (CPM 0.214 and 0.673); it is being retrained with its own recipe, then all ten
-> LUNA16 folds follow.
+> RT-DETR-L trained unstably on both seeds with Ultralytics' automatic optimizer;
+> with its own recipe it reached the best validation score of any model, and its
+> low test score exposed a bug in how slice boxes become 3D candidates, now
+> fixed: its runs are being evaluated again, then all ten LUNA16 folds follow.
 
 ## Background
 
@@ -430,6 +431,42 @@ Kaggle; with AdamW it rose every epoch, to 0.099 at epoch 4
 ([`recipe_check.json`](results/rtdetr-l-recipe-check/recipe_check.json)).
 That shows training survives warmup, not how well RT-DETR-L will do.
 
+**The first AdamW run exposed a bug in the pipeline, not in the model.**
+Seed 0 trained stably (validation mAP50-95 changed by 0.014 per epoch after
+warmup) and reached 0.493 at epoch 7, the highest validation score of any
+run, yet scored CPM 0.605 on the test scans with 70,758 candidates. The cause
+was the step that merges slice boxes into 3D candidates:
+
+- RT-DETR keeps up to 300 boxes per slice. On 50 local scans, a quarter of
+  its 220,414 boxes had a radius above 20 mm, up to 200 mm, nearly all with
+  low confidence (median 0.017). YOLO26s's largest box radius is 15.6 mm.
+- Two detections on neighboring slices were linked when their centers lay
+  within the larger of their two radii. The lung-sized boxes therefore
+  chained thousands of detections across a scan into one candidate, whose
+  confidence-weighted center fell 60 to 170 mm from the nodule. The nodule's
+  own strong detection disappeared into it.
+- From 0.16.0 the linking reach is capped at 20 mm
+  ([`candidates.py`](src/lungnodule/candidates.py)): a nodule is at most
+  30 mm across, and the largest LUNA16 annotation is 32.3 mm.
+
+Merging the same detections both ways on the 50 local subset-0 scans, which
+both models trained on (so this checks the merge, not accuracy):
+
+| Model | Merge | Candidates | Nodules found (of 61) | CPM |
+| --- | --- | ---: | ---: | ---: |
+| RT-DETR-L, AdamW, seed 0 | before 0.16.0 | 41,037 | 51 | 0.660 |
+| RT-DETR-L, AdamW, seed 0 | capped at 20 mm | 49,484 | 60 | 0.843 |
+| YOLO26s, seed 1 | before 0.16.0 | 2,058 | 61 | 0.934 |
+| YOLO26s, seed 1 | capped at 20 mm | 2,058 | 61 | 0.934 |
+
+([`merge_check.json`](results/rtdetr-l-merge-check/merge_check.json)). The
+YOLO scores in the table should not change, since no YOLO box reaches the
+cap. Every RT-DETR test score so far, including both MuSGD runs above,
+understates the model, so the runs are being evaluated again from their saved
+weights, without retraining (`EVALUATE_ONLY` in the notebook). Faster R-CNN's
+anchors reach 128 pixels, so its two runs, and one YOLO run as a control, are
+evaluated again too before RT-DETR-L's second AdamW seed.
+
 ## What is implemented
 
 - **`lungnodule.froc`**: scan-level FROC curve and CPM (mean sensitivity at
@@ -552,6 +589,12 @@ session got)
 Resuming requires the package from 0.13.1 on, which loads the saved random
 generator states onto the CPU.
 
+A finished run can also be evaluated again after a change to the evaluation,
+without training it again: add the finished version as Input, keep its
+`MODEL`, `INPUT_MODE` and `SEED`, and set `EVALUATE_ONLY = True`. The version
+writes only the scan split, copies the run's `best.pt` and training history,
+and evaluates the test scans; `run.json` records `"evaluate_only": true`.
+
 The Ultralytics models pause the same way from 0.14.0 on
 ([`lungnodule.ultralytics_training`](src/lungnodule/ultralytics_training.py)),
 which matters for RT-DETR-L: it trains several times slower per epoch than
@@ -657,6 +700,8 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [x] Architecture option in the notebook (YOLOv5su, YOLO26s, RT-DETR-L, Faster R-CNN) and `run.json`
 - [x] Faster R-CNN with two seeds (0.756 and 0.758), the second trained across two Kaggle sessions
 - [x] Pause and resume for the Ultralytics models (RT-DETR-L may need two Kaggle versions)
+- [x] Evaluate-only mode, to re-score finished runs after the merge fix
+- [ ] Re-evaluate RT-DETR-L AdamW seed 0, Faster R-CNN and one YOLO run with the capped merge
 - [ ] Architecture comparison on Kaggle, two seeds per model (RT-DETR-L left)
 - [ ] Second stage: a 3D classifier of candidate cubes to remove false positives
 - [ ] All ten LUNA16 folds, to report a cross-validated CPM
