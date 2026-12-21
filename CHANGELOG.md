@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.16.0] - 2026-12-20
+
+### Fixed
+
+- `merge_detections` caps the distance at which slice detections link into one
+  3D candidate at 20 mm (`MAX_LINK_RADIUS_MM`). RT-DETR's low-confidence boxes
+  of up to 200 mm radius chained whole scans into single candidates centered
+  far from the nodules, which is why RT-DETR-L AdamW seed 0 scored CPM 0.605
+  on the test scans after the best validation score of any model. On 50 local
+  training scans the cap raises it from 51 to 60 of 61 nodules found and
+  leaves YOLO26s unchanged (`results/rtdetr-l-merge-check/merge_check.json`).
+  RT-DETR test scores computed before this version understate the model.
+
+### Added
+
+- `build_dataset(export=False)` writes only the scan split and input settings.
+- `EVALUATE_ONLY` in the Kaggle notebook evaluates a finished run, added as
+  Input, again without training it; `run.json` records `evaluate_only`.
+
 ## [0.15.1] - 2026-12-20
 
 ### Added
