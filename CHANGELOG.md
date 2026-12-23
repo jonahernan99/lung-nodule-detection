@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.16.1] - 2026-12-23
+
+### Added
+
+- RT-DETR-L with its own recipe (AdamW at 1e-4) on the 2.5D input, both
+  seeds, evaluated with the capped merge of 0.16.0:
+  `results/luna16-subset9-rtdetr-l-stack/` (CPM 0.770) and
+  `results/luna16-subset9-rtdetr-l-stack-seed1/` (CPM 0.788), both identical
+  with the official LUNA16 algorithm. Mean 0.779: below both YOLO models,
+  level with Faster R-CNN. They complete the architecture table on test
+  subset 9.
+
+### Changed
+
+- The README separates what both RT-DETR-L seeds show from what seed 0 alone
+  suggested, and its notes no longer sit inside the Faster R-CNN list.
+
 ## [0.16.0] - 2026-12-20
 
 ### Fixed
