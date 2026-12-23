@@ -89,5 +89,26 @@
       }
     }
   },
-  "conclusion": "The cap changes nothing for YOLO26s, whose boxes never exceed 16 mm, and restores RT-DETR's missed nodules (51 to 60 of 61). Every RT-DETR test score computed before the cap (both MuSGD seeds and the AdamW seed 0) understates the model and needs evaluating again; the notebook's EVALUATE_ONLY mode does this from the saved best.pt without retraining. Faster R-CNN's anchors reach 128 pixels, so its committed runs are evaluated again as a check."
+  "conclusion": "The cap changes nothing for YOLO26s, whose boxes never exceed 16 mm, and restores RT-DETR's missed nodules (51 to 60 of 61). Every RT-DETR test score computed before the cap (both MuSGD seeds and the AdamW seed 0) understates the model and needs evaluating again; the notebook's EVALUATE_ONLY mode does this from the saved best.pt without retraining. Faster R-CNN's anchors reach 128 pixels, so its committed runs are evaluated again as a check.",
+  "controls": {
+    "purpose": "Committed runs of the other models evaluated again on Kaggle with the capped merge (notebook EVALUATE_ONLY, same best.pt), to check that the cap leaves them unchanged.",
+    "runs": [
+      {
+        "run": "luna16-subset9-fasterrcnn-stack",
+        "model": "fasterrcnn",
+        "seed": 0,
+        "date": "2026-12-23",
+        "candidates_before": 6126,
+        "candidates_after": 6126,
+        "cpm_before": 0.7565,
+        "cpm_after": 0.7565,
+        "candidates_identical": true,
+        "note": "Every candidate line identical to the committed candidates.csv."
+      }
+    ],
+    "pending": [
+      "luna16-subset9-fasterrcnn-stack-seed1",
+      "luna16-subset9-yolo26s-stack-seed1"
+    ]
+  }
 }
