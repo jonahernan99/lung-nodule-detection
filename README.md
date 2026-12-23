@@ -23,8 +23,8 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > RT-DETR-L trained unstably on both seeds with Ultralytics' automatic optimizer;
 > with its own recipe it reached the best validation score of any model, and its
 > low test score exposed a bug in how slice boxes become 3D candidates. With the
-> bug fixed, its first seed scores CPM 0.770, level with Faster R-CNN and below
-> the YOLO models; its second seed and all ten LUNA16 folds follow.
+> bug fixed, its two seeds average CPM 0.779: level with Faster R-CNN and below
+> both YOLO models. All ten LUNA16 folds follow.
 
 ## Background
 
@@ -320,6 +320,7 @@ and a test fails if it drifts from them):
 | YOLO26s | 0 | 0.695 | 0.905 | 0.872 (0.814–0.929) | 10.0 M | 68 (48) | 1.9 h (99 s/epoch) | 4.7 s |
 | YOLO26s | 1 | 0.686 | 0.895 | 0.863 (0.801–0.914) | 10.0 M | 60 (40) | 1.7 h (103 s/epoch) | 4.7 s |
 | RT-DETR-L | 0 | 0.438 | 0.848 | 0.770 (0.667–0.878) | 33.0 M | 27 (7) | 2.6 h (341 s/epoch) | 10.2 s |
+| RT-DETR-L | 1 | 0.552 | 0.838 | 0.788 (0.721–0.856) | 33.0 M | 33 (13) | 3.2 h (351 s/epoch) | 10.0 s |
 | Faster R-CNN | 0 | 0.610 | 0.781 | 0.756 (0.688–0.822) | 43.3 M | 30 (10) | 6.3 h (750 s/epoch) | 24.9 s |
 | Faster R-CNN | 1 | 0.552 | 0.810 | 0.758 (0.689–0.813) | 43.3 M | 50 (30) | 10.7 h (770 s/epoch) | 21.5 s |
 
@@ -327,7 +328,7 @@ and a test fails if it drifts from them):
 | --- | ---: | ---: | ---: |
 | YOLOv5su | 2 | 0.854 | 0.015 |
 | YOLO26s | 2 | 0.867 | 0.010 |
-| RT-DETR-L | 1 | 0.770 | – |
+| RT-DETR-L | 2 | 0.779 | 0.018 |
 | Faster R-CNN | 2 | 0.757 | 0.001 |
 
 - **YOLO26s and YOLOv5su are not detectably different.** With two seeds each,
@@ -373,29 +374,6 @@ and a test fails if it drifts from them):
   candidates were not a trait of the architecture: seed 1 produces 3,171,
   within the YOLO range of 2,222 to 3,228. A conclusion from one seed would
   have been wrong on both points.
-- **RT-DETR-L with its own recipe, seed 0: CPM 0.770 (95% CI 0.667 to
-  0.878), between Faster R-CNN and the YOLO models.** It is 0.076 to 0.102
-  below the four YOLO runs, but only one of those paired intervals excludes
-  zero (YOLO26s seed 0: -0.102, -0.198 to -0.005), and it is level with
-  Faster R-CNN (+0.014 and +0.012, intervals about -0.10 to +0.12)
-  ([summary](results/luna16-subset9-rtdetr-l-stack/summary.json)). Seed 1
-  is still to come, so these are one-seed numbers.
-- It trained stably (validation mAP50-95 changed by 0.014 per epoch after
-  warmup, YOLO26s 0.012) and had the best validation score of any run
-  (0.491 at epoch 7, against 0.467 to 0.477 for YOLO), so the gap opens after
-  the detector, where boxes become per-scan candidates.
-- Its errors differ from the other models'. It finds the most small nodules
-  (39 of the 45 under 6 mm at 1 false positive per scan, against 35 to 37 for
-  YOLO) but misses larger ones every YOLO run finds: 16 of the 20 nodules of
-  10 to 20 mm even at 8 per scan. It ranks poorly at the strict end
-  (sensitivity 0.438 at 1/8 false positive per scan, against 0.629 to 0.714)
-  and produces about 30 times as many candidates (85,222).
-- Several nodules it never finds have a high-scoring candidate just outside
-  them (for example 9.7 mm from a 12.1 mm nodule at 0.885), which suggests the
-  many low-confidence boxes still linked within 20 mm pull candidate centers
-  off. The merge is not changed again on the strength of test scans: any
-  further change will be chosen on scans outside the test subset and applied
-  to every model.
 - **It is also the most expensive**: 4.3 times the parameters of YOLO26s
   (43.3 M), 750 and 770 s per epoch, and 24.9 and 21.5 s to evaluate a scan
   against 4.7 s for YOLO26s. Seed 0 peaked at epoch 10 and stopped at 30;
@@ -415,6 +393,43 @@ and a test fails if it drifts from them):
 ![Faster R-CNN seed 0 training loss and validation mAP50-95 by epoch](results/luna16-subset9-fasterrcnn-stack/training_curves.png)
 
 ![Faster R-CNN seed 1 training loss and validation mAP50-95 by epoch, with the resumed session shaded](results/luna16-subset9-fasterrcnn-stack-seed1/training_curves.png)
+
+**RT-DETR-L with its own recipe lands between Faster R-CNN and the YOLO
+models: CPM 0.770 and 0.788 (mean 0.779)**
+([seed 0](results/luna16-subset9-rtdetr-l-stack/summary.json),
+[seed 1](results/luna16-subset9-rtdetr-l-stack-seed1/summary.json)).
+
+- **Below YOLO, level with Faster R-CNN.** Seed 1 is below all four YOLO
+  runs, with every paired 95% interval below zero (-0.059 to -0.084); seed 0
+  is 0.076 to 0.102 below them, with only one interval excluding zero.
+  Against Faster R-CNN the four differences run from +0.012 to +0.031, all
+  within chance. The two seeds differ by +0.018 (-0.086 to +0.120).
+- **Its validation score does not carry over to the test scans.** Both seeds
+  had the best validation mAP50-95 of any run (0.491 and 0.485, against 0.467
+  to 0.477 for YOLO), peaked early (epochs 7 and 13) and trained stably
+  (0.014 and 0.007 change per epoch after warmup; YOLO26s 0.012). Validation
+  mAP50-95 scores boxes on single slices; CPM scores the per-scan candidates
+  built from them, and RT-DETR-L loses ground in that step.
+- **What repeats on both seeds:** weak ranking at the strict end (sensitivity
+  0.438 and 0.552 at 1/8 false positive per scan, against 0.629 to 0.714 for
+  YOLO), about 85,000 candidates, roughly 30 times as many as YOLO, and
+  nodules never found despite a high-scoring candidate 4 to 14 mm away (for
+  example 10.0 mm from a 4.7 mm nodule at 0.855). That pattern suggests the
+  many low-confidence boxes still linked within 20 mm pull candidate centers
+  off. The merge is not changed again on the strength of test scans: any
+  further change will be chosen on scans outside the test subset and applied
+  to every model.
+- **What did not repeat:** seed 0 missed 4 of the 20 nodules of 10 to 20 mm,
+  which seed 1 finds all of (with all 6 above 20 mm), and seed 0's lead on
+  nodules under 6 mm (39 of 45 at 1 false positive per scan, against 35 to 37
+  for YOLO) shrank to 33 on seed 1. As with Faster R-CNN, one seed would
+  have suggested a size profile that a second seed does not support.
+- **Cost:** 33.0 M parameters (3.3 times YOLO26s) and 341 and 351 s per
+  epoch, but the early peak kept whole runs short (2.6 and 3.2 h, against
+  1.7 to 1.9 h for YOLO26s and 6.3 and 10.7 h for Faster R-CNN). Evaluation
+  takes 10 s per scan, twice YOLO26s and half of Faster R-CNN.
+
+![Validation mAP50-95 by epoch of both RT-DETR-L AdamW seeds and both YOLO26s seeds](results/luna16-subset9-rtdetr-l-stack-seed1/training_curves.png)
 
 **RT-DETR-L's first two runs used the wrong optimizer for it, and are kept as
 a record, not in the table.** Both seeds trained with Ultralytics' automatic
@@ -731,9 +746,9 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [x] Faster R-CNN with two seeds (0.756 and 0.758), the second trained across two Kaggle sessions
 - [x] Pause and resume for the Ultralytics models (RT-DETR-L may need two Kaggle versions)
 - [x] Evaluate-only mode, to re-score finished runs after the merge fix
-- [x] RT-DETR-L AdamW seed 0 with the capped merge
+- [x] RT-DETR-L AdamW seeds 0 and 1 with the capped merge
 - [ ] Re-evaluate Faster R-CNN and one YOLO run with the capped merge
-- [ ] Architecture comparison on Kaggle, two seeds per model (RT-DETR-L left)
+- [x] Architecture comparison on Kaggle, two seeds per model (test subset 9)
 - [ ] Second stage: a 3D classifier of candidate cubes to remove false positives
 - [ ] All ten LUNA16 folds, to report a cross-validated CPM
 
