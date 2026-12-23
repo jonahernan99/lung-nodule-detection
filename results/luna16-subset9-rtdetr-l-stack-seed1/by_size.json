@@ -1,0 +1,131 @@
+[
+  {
+    "fp_rate": 0.125,
+    "threshold": 0.844854,
+    "sensitivity": 0.5523809523809524,
+    "rows": [
+      {
+        "size": "under 6 mm",
+        "min_mm": 0.0,
+        "max_mm": 6.0,
+        "nodules": 45,
+        "detected": 15,
+        "sensitivity": 0.3333333333333333,
+        "found_at_any_score": 41
+      },
+      {
+        "size": "6-10 mm",
+        "min_mm": 6.0,
+        "max_mm": 10.0,
+        "nodules": 34,
+        "detected": 18,
+        "sensitivity": 0.5294117647058824,
+        "found_at_any_score": 33
+      },
+      {
+        "size": "10-20 mm",
+        "min_mm": 10.0,
+        "max_mm": 20.0,
+        "nodules": 20,
+        "detected": 19,
+        "sensitivity": 0.95,
+        "found_at_any_score": 20
+      },
+      {
+        "size": "20 mm or more",
+        "min_mm": 20.0,
+        "max_mm": null,
+        "nodules": 6,
+        "detected": 6,
+        "sensitivity": 1.0,
+        "found_at_any_score": 6
+      }
+    ]
+  },
+  {
+    "fp_rate": 1.0,
+    "threshold": 0.755958,
+    "sensitivity": 0.8380952380952381,
+    "rows": [
+      {
+        "size": "under 6 mm",
+        "min_mm": 0.0,
+        "max_mm": 6.0,
+        "nodules": 45,
+        "detected": 33,
+        "sensitivity": 0.7333333333333333,
+        "found_at_any_score": 41
+      },
+      {
+        "size": "6-10 mm",
+        "min_mm": 6.0,
+        "max_mm": 10.0,
+        "nodules": 34,
+        "detected": 29,
+        "sensitivity": 0.8529411764705882,
+        "found_at_any_score": 33
+      },
+      {
+        "size": "10-20 mm",
+        "min_mm": 10.0,
+        "max_mm": 20.0,
+        "nodules": 20,
+        "detected": 20,
+        "sensitivity": 1.0,
+        "found_at_any_score": 20
+      },
+      {
+        "size": "20 mm or more",
+        "min_mm": 20.0,
+        "max_mm": null,
+        "nodules": 6,
+        "detected": 6,
+        "sensitivity": 1.0,
+        "found_at_any_score": 6
+      }
+    ]
+  },
+  {
+    "fp_rate": 8.0,
+    "threshold": 0.378612,
+    "sensitivity": 0.9333333333333333,
+    "rows": [
+      {
+        "size": "under 6 mm",
+        "min_mm": 0.0,
+        "max_mm": 6.0,
+        "nodules": 45,
+        "detected": 39,
+        "sensitivity": 0.8666666666666667,
+        "found_at_any_score": 41
+      },
+      {
+        "size": "6-10 mm",
+        "min_mm": 6.0,
+        "max_mm": 10.0,
+        "nodules": 34,
+        "detected": 33,
+        "sensitivity": 0.9705882352941176,
+        "found_at_any_score": 33
+      },
+      {
+        "size": "10-20 mm",
+        "min_mm": 10.0,
+        "max_mm": 20.0,
+        "nodules": 20,
+        "detected": 20,
+        "sensitivity": 1.0,
+        "found_at_any_score": 20
+      },
+      {
+        "size": "20 mm or more",
+        "min_mm": 20.0,
+        "max_mm": null,
+        "nodules": 6,
+        "detected": 6,
+        "sensitivity": 1.0,
+        "found_at_any_score": 6
+      }
+    ]
+  }
+]

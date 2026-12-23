@@ -1,0 +1,193 @@
+{
+  "description": "RT-DETR-L on the 2.5D input, seed 1, with its own optimizer recipe (AdamW, lr0 1e-4), evaluated with the capped merge of version 0.16.0 (lungnodule 0.16 notebook, QUICK_RUN = False)",
+  "date": "2026-12-23",
+  "data": {
+    "dataset": "LUNA16 (Kaggle: vafaeii/luna16)",
+    "train_subsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "validation_subset": 8,
+    "test_subset": 9
+  },
+  "input": {
+    "mode": "stack",
+    "stack_mm": 2.0,
+    "window": [
+      -600.0,
+      1500.0
+    ]
+  },
+  "model": {
+    "architecture": "rtdetr-l",
+    "weights": "Ultralytics rtdetr-l.pt, COCO-pretrained",
+    "parameters": 32970476,
+    "image_size": 512,
+    "epochs": 100,
+    "patience": 20,
+    "epochs_run": 33,
+    "best_epoch": 13,
+    "best_validation_map50_95": 0.48452,
+    "batch": 16,
+    "seed": 1,
+    "optimizer": "AdamW, lr0 1e-4, weight decay 1e-4, linear decay to lrf 0.01, 3 warmup epochs (warmup_bias_lr 0), nominal batch 64 (ultralytics_training.RECIPES)",
+    "augmentation": "Ultralytics defaults with hue and saturation off (2.5D input)",
+    "evaluated_checkpoint": "best.pt (best validation mAP50-95: epoch 13)",
+    "resumed": false
+  },
+  "training": "Stable: from epoch 4 on, validation mAP50-95 changed by 0.007 per epoch on average (seed 0: 0.014; YOLO26s seed 1: 0.012). It peaked at epoch 13 and early stopping ended training at epoch 33.",
+  "cost": {
+    "train_seconds": 11569.5,
+    "seconds_per_epoch": 350.6,
+    "eval_seconds": 883.9,
+    "eval_seconds_per_scan": 10.04,
+    "note": "One Kaggle session; the GPU model is not recorded, so times compare only roughly between runs"
+  },
+  "test": {
+    "scans": 88,
+    "nodules": 105,
+    "candidates": 84619,
+    "found_nodules": 100,
+    "false_positives": 83535,
+    "fp_rates": [
+      0.125,
+      0.25,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+    ],
+    "sensitivities": [
+      0.5523809523809524,
+      0.638095238095238,
+      0.7428571428571429,
+      0.8380952380952381,
+      0.8761904761904762,
+      0.9333333333333333,
+      0.9333333333333333
+    ],
+    "cpm": 0.7877551020408163,
+    "cpm_interval": {
+      "lower": 0.7214108751608753,
+      "upper": 0.8556079589093702,
+      "confidence": 0.95,
+      "samples": 1000
+    }
+  },
+  "comparisons": {
+    "with_yolov5su_stack": {
+      "baseline": "YOLOv5su, seed 0, 2.5D input",
+      "cpm_difference": -0.07346938775510214,
+      "paired_interval": {
+        "lower": -0.12987967914438506,
+        "upper": -0.027129107034872018,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_yolov5su_stack_seed1": {
+      "baseline": "YOLOv5su, seed 1, 2.5D input",
+      "cpm_difference": -0.058503401360544216,
+      "paired_interval": {
+        "lower": -0.11597109871986169,
+        "upper": -0.004370991253644351,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_yolo26s_stack": {
+      "baseline": "YOLO26s, seed 0, 2.5D input",
+      "cpm_difference": -0.08435374149659869,
+      "paired_interval": {
+        "lower": -0.14285714285714268,
+        "upper": -0.03640572733947958,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_yolo26s_stack_seed1": {
+      "baseline": "YOLO26s, seed 1, 2.5D input",
+      "cpm_difference": -0.0748299319727892,
+      "paired_interval": {
+        "lower": -0.134453781512605,
+        "upper": -0.019603083952027454,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_fasterrcnn_stack": {
+      "baseline": "Faster R-CNN, seed 0, 2.5D input",
+      "cpm_difference": 0.03129251700680291,
+      "paired_interval": {
+        "lower": -0.03226916884126385,
+        "upper": 0.09201824540807586,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_fasterrcnn_stack_seed1": {
+      "baseline": "Faster R-CNN, seed 1, 2.5D input",
+      "cpm_difference": 0.029931972789115524,
+      "paired_interval": {
+        "lower": -0.031895883353341294,
+        "upper": 0.09091170925848337,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "with_rtdetr_l_stack": {
+      "baseline": "RT-DETR-L, seed 0, 2.5D input",
+      "cpm_difference": 0.017687074829931926,
+      "paired_interval": {
+        "lower": -0.08594805518026032,
+        "upper": 0.12031521110468477,
+        "confidence": 0.95,
+        "samples": 1000
+      }
+    },
+    "method": "paired bootstrap over the same 88 test scans (lungnodule compare, seed 0)"
+  },
+  "eigencam": {
+    "candidates": 200,
+    "scans": 70,
+    "whole_slice_auc": 0.47842278203723987,
+    "whole_slice_interval": [
+      0.385786149825784,
+      0.5653295683542655
+    ],
+    "local_auc": 0.5754654983570646,
+    "local_interval": [
+      0.4670274495957512,
+      0.6796738000755859
+    ],
+    "local_window_cells": 4,
+    "difference": 0.09704271631982475,
+    "paired_interval": [
+      -0.05427324769504069,
+      0.24073877667505353
+    ],
+    "share_of_draws_not_better": 0.103,
+    "method": "AUC of box energy, nodules vs false positives among the top 200 candidates; percentile bootstrap resampling scans (lungnodule compare-explanations)"
+  },
+  "near_misses": "Of the 5 nodules never found, 4 are under 6 mm and 4 have a high-scoring candidate 5 to 14 mm away (for example 10.0 mm from a 4.7 mm nodule at 0.855), the same pattern as seed 0. Seed 0's misses of 10-20 mm nodules did not repeat: this run finds all 20 at 1 false positive per scan.",
+  "verification": "Re-scored offline with lungnodule score and with the Python 3 port of the official LUNA16 algorithm (tests/test_froc_official.py): CPM 0.7878 in both, identical to the Kaggle run.",
+  "files": {
+    "candidates.csv": "The run's 84,619 candidates in the LUNA16 submission format",
+    "froc.png": "Scan-level FROC curve",
+    "training_history.csv": "Per-epoch losses, validation metrics and learning rates (results.csv of the run)",
+    "training_curves.png": "Validation mAP50-95 by epoch of both RT-DETR-L AdamW seeds and both YOLO26s seeds",
+    "run.json": "Run record written by the notebook",
+    "test_scans.txt": "Series UIDs of the 88 test scans (LUNA16 subset 9)",
+    "by_size.json": "Detected nodules by size at 0.125, 1 and 8 false positives per scan",
+    "comparison_with_*.json": "Paired CPM comparisons with every other 2.5D run (lungnodule compare)",
+    "eigencam.*, eigencam_local.*": "Whole-slice and local Eigen-CAM reports for the top 200 candidates",
+    "eigencam_comparison.json": "Paired comparison of the two maps (lungnodule compare-explanations)"
+  }
+}
