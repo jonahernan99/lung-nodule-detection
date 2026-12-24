@@ -90,6 +90,6 @@ def test_a_finished_run_can_be_evaluated_again_without_training(code):
     assert settings(code)["EVALUATE_ONLY"] is False
     joined = "\n".join(code)
     assert "export=not EVALUATE_ONLY" in joined
-    assert 'rglob(f"{RUN_NAME}/weights/best.pt")' in joined
+    assert 'copy_finished_run(INPUT, RUN_NAME, WORK / "runs" / RUN_NAME)' in joined
     assert "Set RESUME or EVALUATE_ONLY, not both" in joined
     assert '"evaluate_only": EVALUATE_ONLY' in joined
