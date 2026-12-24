@@ -104,10 +104,21 @@
         "cpm_after": 0.7565,
         "candidates_identical": true,
         "note": "Every candidate line identical to the committed candidates.csv."
+      },
+      {
+        "run": "luna16-subset9-fasterrcnn-stack-seed1",
+        "model": "fasterrcnn",
+        "seed": 1,
+        "date": "2026-12-24",
+        "candidates_before": 3171,
+        "candidates_after": 3171,
+        "cpm_before": 0.7578,
+        "cpm_after": 0.7578,
+        "candidates_identical": true,
+        "note": "Weights from the resumed second session (epochs_run 50, best_epoch 30, as committed). Every candidate line identical to the committed candidates.csv."
       }
     ],
     "pending": [
-      "luna16-subset9-fasterrcnn-stack-seed1",
       "luna16-subset9-yolo26s-stack-seed1"
     ]
   }

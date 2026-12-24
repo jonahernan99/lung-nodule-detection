@@ -510,8 +510,9 @@ first training (RT-DETR is not deterministic on the GPU). That run is the one
 in the table, a choice made before any re-scoring of the first weights.
 Faster R-CNN's anchors reach 128 pixels, so its two runs, and one YOLO run as
 a control, are evaluated again with `EVALUATE_ONLY` (from their saved weights,
-without retraining). Faster R-CNN seed 0 comes out identical, every one of its
-6,126 candidates unchanged (CPM 0.756); the other two are pending
+without retraining). Both Faster R-CNN runs come out identical, every one of
+their 6,126 and 3,171 candidates unchanged (CPM 0.756 and 0.758); the YOLO
+control is pending
 ([`merge_check.json`](results/rtdetr-l-merge-check/merge_check.json)).
 
 ## What is implemented
