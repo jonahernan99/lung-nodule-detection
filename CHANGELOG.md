@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.16.2] - 2026-12-24
+
+### Added
+
+- `lungnodule.sessions.copy_finished_run`: the notebook's `EVALUATE_ONLY`
+  also accepts the results zip downloaded from a finished version (with
+  `weights/best.pt` beside `runs/<run>/`), uploaded as a private dataset, for
+  when the version itself is gone. A version output is preferred, and two
+  copies of the run are refused.
+
+### Verified
+
+- The 20 mm link cap of 0.16.0 leaves the other models unchanged: Faster
+  R-CNN seeds 0 and 1 and YOLO26s seed 1, evaluated again on Kaggle from their
+  saved weights, give candidate files identical line by line to the committed
+  ones (CPM 0.756, 0.758 and 0.863;
+  `results/rtdetr-l-merge-check/merge_check.json`).
+
 ## [0.16.1] - 2026-12-23
 
 ### Added
@@ -428,6 +446,13 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.16.2]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.16.1...v0.16.2
+[0.16.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.16.0...v0.16.1
+[0.16.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.15.1...v0.16.0
+[0.15.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.15.0...v0.15.1
+[0.15.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.13.2...v0.14.0
+[0.13.2]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.3...v0.13.0
 [0.12.3]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.12.2...v0.12.3
