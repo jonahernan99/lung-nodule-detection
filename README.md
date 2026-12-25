@@ -510,9 +510,9 @@ first training (RT-DETR is not deterministic on the GPU). That run is the one
 in the table, a choice made before any re-scoring of the first weights.
 Faster R-CNN's anchors reach 128 pixels, so its two runs, and one YOLO run as
 a control, are evaluated again with `EVALUATE_ONLY` (from their saved weights,
-without retraining). Both Faster R-CNN runs come out identical, every one of
-their 6,126 and 3,171 candidates unchanged (CPM 0.756 and 0.758); the YOLO
-control is pending
+without retraining). All three come out identical, every candidate unchanged:
+6,126 and 3,171 for the two Faster R-CNN runs (CPM 0.756 and 0.758) and 3,204
+for YOLO26s seed 1 (CPM 0.863), so the cap changes only RT-DETR-L
 ([`merge_check.json`](results/rtdetr-l-merge-check/merge_check.json)).
 
 ## What is implemented
@@ -641,7 +641,10 @@ A finished run can also be evaluated again after a change to the evaluation,
 without training it again: add the finished version as Input, keep its
 `MODEL`, `INPUT_MODE` and `SEED`, and set `EVALUATE_ONLY = True`. The version
 writes only the scan split, copies the run's `best.pt` and training history,
-and evaluates the test scans; `run.json` records `"evaluate_only": true`.
+and evaluates the test scans; `run.json` records `"evaluate_only": true`. If
+the version is no longer available, the results zip downloaded from it, which
+holds `weights/best.pt`, can be uploaded as a private dataset and added
+instead (`lungnodule.sessions.copy_finished_run` accepts both layouts).
 
 The Ultralytics models pause the same way from 0.14.0 on
 ([`lungnodule.ultralytics_training`](src/lungnodule/ultralytics_training.py)),
@@ -750,7 +753,7 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [x] Pause and resume for the Ultralytics models (RT-DETR-L may need two Kaggle versions)
 - [x] Evaluate-only mode, to re-score finished runs after the merge fix
 - [x] RT-DETR-L AdamW seeds 0 and 1 with the capped merge
-- [ ] Re-evaluate Faster R-CNN and one YOLO run with the capped merge
+- [x] Re-evaluate Faster R-CNN and one YOLO run with the capped merge (all identical)
 - [x] Architecture comparison on Kaggle, two seeds per model (test subset 9)
 - [ ] Second stage: a 3D classifier of candidate cubes to remove false positives
 - [ ] All ten LUNA16 folds, to report a cross-validated CPM

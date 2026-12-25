@@ -116,10 +116,20 @@
         "cpm_after": 0.7578,
         "candidates_identical": true,
         "note": "Weights from the resumed second session (epochs_run 50, best_epoch 30, as committed). Every candidate line identical to the committed candidates.csv."
+      },
+      {
+        "run": "luna16-subset9-yolo26s-stack-seed1",
+        "model": "yolo26s",
+        "seed": 1,
+        "date": "2026-12-24",
+        "candidates_before": 3204,
+        "candidates_after": 3204,
+        "cpm_before": 0.8626,
+        "cpm_after": 0.8626,
+        "candidates_identical": true,
+        "note": "Evaluated from the results zip downloaded from the original version (the version itself was no longer available), uploaded as a private Kaggle dataset; same best.pt (epochs_run 60, best_epoch 40). Every candidate line identical, and eigencam.csv and eigencam_local.csv identical to the original run's."
       }
     ],
-    "pending": [
-      "luna16-subset9-yolo26s-stack-seed1"
-    ]
+    "conclusion": "All three controls are identical to their committed runs, so the 20 mm cap changes only RT-DETR-L, whose boxes exceed it."
   }
 }
