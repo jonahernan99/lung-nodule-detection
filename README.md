@@ -24,7 +24,8 @@ in CT scans, rebuilt with a stricter, scan-level evaluation.**
 > with its own recipe it reached the best validation score of any model, and its
 > low test score exposed a bug in how slice boxes become 3D candidates. With the
 > bug fixed, its two seeds average CPM 0.779: level with Faster R-CNN and below
-> both YOLO models. All ten LUNA16 folds follow.
+> both YOLO models. Next, YOLO26s is trained on all ten LUNA16 folds for a
+> cross-validated CPM ([plan](#ten-fold-cross-validation-planned)).
 
 ## Background
 
@@ -515,6 +516,41 @@ without retraining). All three come out identical, every candidate unchanged:
 for YOLO26s seed 1 (CPM 0.863), so the cap changes only RT-DETR-L
 ([`merge_check.json`](results/rtdetr-l-merge-check/merge_check.json)).
 
+### Ten-fold cross-validation (planned)
+
+Every result above is measured on one LUNA16 subset (88 scans, 105 nodules),
+which is why the intervals are wide. The challenge itself scored all ten
+subsets: each one tested once by a model trained without it. The next step
+does the same with one fixed setting, YOLO26s on the 2.5D input with seed 0,
+the best mean CPM in the table:
+
+- **Folds.** Fold *k* tests subset *k*, validates on the subset before it
+  (*k* − 1, and 9 for subset 0) and trains on the other eight. Subset 9 with
+  validation on subset 8 is the split every run so far used, so the committed
+  YOLO26s run is already fold 9. In the notebook only `TEST_SUBSET` changes;
+  the validation subset follows from it and both are written to `run.json`.
+- **Cost.** The subset 9 run trained for 1.9 hours and evaluated in 7 minutes,
+  so each fold needs roughly 2.5 to 3 GPU hours on Kaggle with preparation
+  included, about 25 hours for the nine remaining folds. That fits in Kaggle's
+  free weekly GPU quota over one to two weeks, with no paid compute.
+- **Scoring.** [`lungnodule.crossval`](src/lungnodule/crossval.py) checks that
+  the folds share model, input and seed and test disjoint scans, then scores
+  all candidates together as one submission over the 888 scans, as the
+  challenge did, with a bootstrap interval over scans. Each fold's own CPM is
+  reported too: ten separately trained models need not put their
+  probabilities on the same scale, and a pooled CPM well below the folds'
+  mean would show it. On the subset 9 run alone it reproduces CPM 0.872 and
+  its interval exactly.
+- **Selection.** YOLO26s was chosen by its result on subset 9, so the CPM over
+  the other nine folds, which played no part in that choice, is reported
+  beside the ten-fold one.
+
+```bash
+lungnodule crossval --annotations path/to/annotations.csv \
+  --excluded path/to/annotations_excluded.csv \
+  --fold results/luna16-subset*-yolo26s-stack --out results/crossval-yolo26s-stack.json
+```
+
 ## What is implemented
 
 - **`lungnodule.froc`**: scan-level FROC curve and CPM (mean sensitivity at
@@ -756,7 +792,8 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [x] Re-evaluate Faster R-CNN and one YOLO run with the capped merge (all identical)
 - [x] Architecture comparison on Kaggle, two seeds per model (test subset 9)
 - [ ] Second stage: a 3D classifier of candidate cubes to remove false positives
-- [ ] All ten LUNA16 folds, to report a cross-validated CPM
+- [x] Fold settings in the notebook and pooled cross-validated scoring (`lungnodule crossval`)
+- [ ] All ten LUNA16 folds of YOLO26s (2.5D, seed 0), to report a cross-validated CPM
 
 ## Data
 
