@@ -545,7 +545,12 @@ the best mean CPM in the table:
   the other nine folds, which played no part in that choice, is reported
   beside the ten-fold one.
 
+Each fold's downloaded zip goes into `results/` with `import-run`, which
+names the folder after the fold and copies the reports but never the weights:
+
 ```bash
+# creates results/luna16-subset0-yolo26s-stack
+lungnodule import-run lung_nodule_results_yolo26s_stack_seed0_test0.zip
 lungnodule crossval --annotations path/to/annotations.csv \
   --excluded path/to/annotations_excluded.csv \
   --fold results/luna16-subset*-yolo26s-stack --out results/crossval-yolo26s-stack.json
@@ -650,7 +655,10 @@ mode, a short smoke test, before a full run. `MODEL` chooses the architecture
 the 2.5D input, `PATIENCE` sets early stopping, `SEED` repeats a run with
 another training seed, and `EIGENCAM_WINDOW` sets the local Eigen-CAM window.
 Results are zipped as
-`lung_nodule_results_<model>_<input>_seed<seed>_test<subset>.zip`.
+`lung_nodule_results_<model>_<input>_seed<seed>_test<subset>.zip`;
+`lungnodule import-run <zip>` copies a finished run's reports into `results/`
+without `weights/best.pt`. `TEST_SUBSET` chooses the fold (see the
+[cross-validation plan](#ten-fold-cross-validation-planned)).
 
 Kaggle stops a version after 12 hours and keeps none of its output, which
 ended the first attempt at Faster R-CNN's second seed: that run kept improving
