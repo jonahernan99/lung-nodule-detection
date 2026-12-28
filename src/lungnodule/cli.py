@@ -1,5 +1,5 @@
-"""Command-line interface: build-dataset, evaluate, score, breakdown, compare, crossval and
-explain."""
+"""Command-line interface: build-dataset, evaluate, score, breakdown, compare, crossval,
+import-run and explain."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from lungnodule.explanations import explain_candidates, read_explanations
 from lungnodule.folds import check_patient_leaks, find_scans, load_patient_ids, split_by_subset
 from lungnodule.froc import FP_RATES, bootstrap_cpm, compare_cpm, compute_froc
 from lungnodule.preprocess import DEFAULT_STACK_MM, INPUT_MODES, InputConfig
+from lungnodule.results_import import import_run
 
 EXIT_OK = 0
 EXIT_ERROR = 2
@@ -160,6 +161,16 @@ def build_parser() -> argparse.ArgumentParser:
     crossval.add_argument("--excluded", type=Path, help="LUNA16 annotations_excluded.csv")
     crossval.add_argument("--samples", type=_positive_int, default=1000, help="Bootstrap draws")
     crossval.add_argument("--out", type=Path, help="Write the cross-validation as JSON")
+
+    importing = commands.add_parser(
+        "import-run", help="Copy a Kaggle results zip into results/ (without the weights)"
+    )
+    importing.add_argument(
+        "source", type=Path, help="The downloaded results zip, or the folder it was extracted to"
+    )
+    importing.add_argument(
+        "--results", type=Path, default=Path("results"), help="Results folder (default: results)"
+    )
 
     compare_cam = commands.add_parser(
         "compare-explanations",
@@ -428,6 +439,13 @@ def _run_crossval(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _run_import(args: argparse.Namespace) -> int:
+    target = import_run(args.source, args.results)
+    files = sorted(path.name for path in target.iterdir())
+    print(f"Imported {len(files)} files into {target}: {', '.join(files)}")
+    return EXIT_OK
+
+
 def _run_breakdown(args: argparse.Namespace) -> int:
     candidates, nodules, scans, excluded = _load_scored(args)
     breakdowns = sensitivity_by_size(
@@ -483,6 +501,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "breakdown": _run_breakdown,
         "compare": _run_compare,
         "crossval": _run_crossval,
+        "import-run": _run_import,
         "compare-explanations": _run_compare_explanations,
         "explain": _run_explain,
     }
