@@ -93,3 +93,12 @@ def test_a_finished_run_can_be_evaluated_again_without_training(code):
     assert 'copy_finished_run(INPUT, RUN_NAME, WORK / "runs" / RUN_NAME)' in joined
     assert "Set RESUME or EVALUATE_ONLY, not both" in joined
     assert '"evaluate_only": EVALUATE_ONLY' in joined
+
+
+def test_the_fold_is_chosen_by_the_test_subset_alone(code):
+    text = "\n".join(code)
+    assert settings(code)["TEST_SUBSET"] == 9
+    assert "VAL_SUBSET = validation_subset(TEST_SUBSET)" in text
+    assert "test_subset=TEST_SUBSET" in text and "val_subset=VAL_SUBSET" in text
+    # run.json records the fold, which lungnodule crossval reads back.
+    assert '"test_subset": TEST_SUBSET' in text and '"val_subset": VAL_SUBSET' in text
