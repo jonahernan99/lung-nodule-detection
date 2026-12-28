@@ -35,19 +35,29 @@ def test_build_dataset_with_stacked_input(mini_luna, tmp_path):
     assert saved == {"mode": "stack", "stack_mm": 5.0, "window": [-600.0, 1500.0]}
 
 
-def test_patient_leak_stops_the_build(mini_luna, tmp_path, capsys):
+def test_a_patient_in_two_splits_keeps_only_the_test_scan(mini_luna, tmp_path, capsys):
     root, annotations = mini_luna
     metadata = tmp_path / "metadata.csv"
     metadata.write_text(
         "Series UID,Subject ID\nscan-a,P1\nscan-b,P2\nscan-c,P3\nscan-d,P1\n", encoding="utf-8"
     )
-    code = main(args(root, annotations, tmp_path / "ds", "--patients", str(metadata)))
-    assert code == EXIT_ERROR
-    assert "patient P1 has scans in test, train" in capsys.readouterr().err
-    assert not (tmp_path / "ds").exists()
+    out = tmp_path / "ds"
+    extra = ("--negatives", "1", "--patients", str(metadata))
+    assert main(args(root, annotations, out, *extra)) == EXIT_OK
+    printed = capsys.readouterr().out
+    assert "Scans: 1 train, 1 val, 1 test" in printed
+    assert "Left out scan-a (train): patient P1 stays in test" in printed
+    splits = (out / "splits.csv").read_text(encoding="utf-8").splitlines()
+    assert "scan-a,0,excluded" in splits and "scan-d,9,test" in splits
+    assert not list((out / "train" / "images").glob("scan-a*"))
+    record = json.loads((out / "patients.json").read_text(encoding="utf-8"))
+    assert record["excluded"] == [
+        {"seriesuid": "scan-a", "patient": "P1", "split": "train", "patient_kept_in": "test"}
+    ]
+    assert record["unmatched_scans"] == 0
 
 
-def test_clean_patient_split_builds_and_warns_about_unmatched(mini_luna, tmp_path, capsys):
+def test_unknown_patients_are_reported(mini_luna, tmp_path, capsys):
     root, annotations = mini_luna
     metadata = tmp_path / "metadata.csv"
     metadata.write_text("Series UID,Subject ID\nscan-a,P1\nscan-b,P1\n", encoding="utf-8")

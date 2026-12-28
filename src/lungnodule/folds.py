@@ -5,6 +5,15 @@ intended for 10-fold cross-validation. Splitting by subset keeps every slice
 of a scan in a single split, unlike the slice-level split used in the original
 thesis, where neighbouring slices of one scan could land in both training and
 test data.
+
+Splitting by scan is not enough on its own: a patient scanned twice could have
+one scan in training and the other in testing, and the model could recognise
+the patient (often the same nodule) rather than detect nodules. LUNA16 files
+carry no patient ID, so the package ships ``metadata/luna16_patients.csv``,
+the LIDC-IDRI patient of each of the 888 scans, taken from the collection's
+public metadata on The Cancer Imaging Archive (CC BY 3.0). One patient,
+LIDC-IDRI-0332, has two scans in LUNA16; ``separate_patients`` keeps such a
+patient's scans in one split.
 """
 
 from __future__ import annotations
@@ -13,9 +22,15 @@ import csv
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from importlib import resources
 from pathlib import Path
 
 SPLITS = ("train", "val", "test")
+#: Split of a scan left out because its patient has scans in a split that takes precedence.
+EXCLUDED = "excluded"
+#: When a patient's scans span splits, they stay in the first of these: a test scan is never
+#: moved, and training data is kept over validation data.
+PRECEDENCE = ("test", "train", "val")
 _SUBSET_RE = re.compile(r"^subset(\d+)$")
 
 #: Column names commonly used for series and patient IDs in LIDC-IDRI metadata.
@@ -130,3 +145,59 @@ def check_patient_leaks(split_of: Mapping[str, str], patient_of: Mapping[str, st
         if len(splits) > 1
     }
     return LeakReport(leaks=leaks, unmatched_scans=tuple(sorted(unmatched)))
+
+
+def load_luna16_patients() -> dict[str, str]:
+    """The LIDC-IDRI patient of every LUNA16 scan, shipped with the package."""
+    table = resources.files("lungnodule") / "metadata" / "luna16_patients.csv"
+    with table.open(newline="", encoding="utf-8") as handle:
+        return {row["seriesuid"]: row["patient_id"] for row in csv.DictReader(handle)}
+
+
+@dataclass(frozen=True)
+class PatientSeparation:
+    """Splits after keeping each patient in one split, and what was left out."""
+
+    split_of: dict[str, str]
+    """Series UID -> split, with left-out scans marked ``excluded``."""
+    excluded: tuple[dict[str, str], ...]
+    """One record per left-out scan: seriesuid, patient, its split and where the patient stays."""
+    unmatched_scans: tuple[str, ...]
+    """Scans with no patient ID, which could not be checked."""
+
+    def as_dict(self) -> dict:
+        return {
+            "excluded": list(self.excluded),
+            "unmatched_scans": len(self.unmatched_scans),
+        }
+
+
+def separate_patients(
+    split_of: Mapping[str, str], patient_of: Mapping[str, str]
+) -> PatientSeparation:
+    """Leave out scans so that no patient has scans in two splits.
+
+    A patient's scans stay in the split that comes first in ``PRECEDENCE``
+    (test, then train, then validation); their scans in other splits become
+    ``excluded``, so they are neither trained on nor evaluated.
+    """
+    report = check_patient_leaks(split_of, patient_of)
+    kept_in = {
+        patient: next(split for split in PRECEDENCE if split in splits)
+        for patient, splits in report.leaks.items()
+    }
+    separated = dict(split_of)
+    excluded = []
+    for uid in sorted(split_of):
+        patient = patient_of.get(uid)
+        if patient in kept_in and split_of[uid] != kept_in[patient]:
+            separated[uid] = EXCLUDED
+            excluded.append(
+                {
+                    "seriesuid": uid,
+                    "patient": patient,
+                    "split": split_of[uid],
+                    "patient_kept_in": kept_in[patient],
+                }
+            )
+    return PatientSeparation(separated, tuple(excluded), report.unmatched_scans)

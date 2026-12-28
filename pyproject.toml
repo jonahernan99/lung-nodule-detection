@@ -32,6 +32,9 @@ lungnodule = "lungnodule.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+lungnodule = ["metadata/*.csv"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"

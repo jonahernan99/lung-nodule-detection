@@ -19,7 +19,7 @@ from lungnodule.crossval import cross_validate, read_fold
 from lungnodule.dataset import build_dataset, load_input_config
 from lungnodule.evaluation import evaluate_split
 from lungnodule.explanations import explain_candidates, read_explanations
-from lungnodule.folds import check_patient_leaks, find_scans, load_patient_ids, split_by_subset
+from lungnodule.folds import load_patient_ids
 from lungnodule.froc import FP_RATES, bootstrap_cpm, compare_cpm, compute_froc
 from lungnodule.preprocess import DEFAULT_STACK_MM, INPUT_MODES, InputConfig
 from lungnodule.results_import import import_run
@@ -69,7 +69,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--patients",
         type=Path,
         metavar="CSV",
-        help="LIDC-IDRI metadata mapping series UIDs to patients; stops if a patient leaks",
+        help="LIDC-IDRI metadata mapping series UIDs to patients, instead of the LUNA16 table "
+        "shipped with the package; a patient's scans outside its main split are left out",
     )
     build.add_argument(
         "--input",
@@ -222,25 +223,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _check_patients(args: argparse.Namespace) -> bool:
-    scans = find_scans(args.luna_root)
-    split_of = split_by_subset(
-        {uid: subset for uid, (subset, _) in scans.items()},
-        test_subset=args.test_subset,
-        val_subset=args.val_subset,
-    )
-    report = check_patient_leaks(split_of, load_patient_ids(args.patients))
-    if report.unmatched_scans:
-        print(f"warning: {len(report.unmatched_scans)} scans have no patient ID", file=sys.stderr)
-    for patient, splits in report.leaks.items():
-        print(f"error: patient {patient} has scans in {', '.join(splits)}", file=sys.stderr)
-    return report.ok
-
-
 def _run_build(args: argparse.Namespace) -> int:
-    if args.patients is not None and not _check_patients(args):
-        return EXIT_ERROR
-
     def progress(uid: str, split: str, count: int) -> None:
         print(f"{split:<5} {count:>4} slices  {uid}")
 
@@ -253,12 +236,23 @@ def _run_build(args: argparse.Namespace) -> int:
         negatives=args.negatives,
         max_scans_per_split=args.max_scans,
         input_config=InputConfig(mode=args.input, stack_mm=args.stack_mm),
+        patients=load_patient_ids(args.patients) if args.patients is not None else None,
         progress=progress,
     )
     print(
         f"Scans: {summary.scans['train']} train, {summary.scans['val']} val, "
         f"{summary.scans['test']} test (test scans are evaluated on full volumes)"
     )
+    for record in summary.excluded:
+        print(
+            f"Left out {record['seriesuid']} ({record['split']}): patient {record['patient']} "
+            f"stays in {record['patient_kept_in']}"
+        )
+    if summary.unmatched_scans:
+        print(
+            f"warning: {summary.unmatched_scans} scans have no patient ID and were not checked",
+            file=sys.stderr,
+        )
     print(f"Slices: {summary.slices['train']} train, {summary.slices['val']} val")
     print(f"Dataset config: {args.out / 'data.yaml'}")
     return EXIT_OK

@@ -107,3 +107,16 @@ def test_without_export_only_the_split_and_input_files_are_written(mini_luna, tm
     with (out / "splits.csv").open(encoding="utf-8") as handle:
         assert len(list(csv.DictReader(handle))) == 4
     assert load_input_config(out) == config
+
+
+def test_patients_are_checked_with_the_shipped_table_by_default(mini_luna, tmp_path):
+    root, annotations = mini_luna
+    out = tmp_path / "dataset"
+    summary = build_dataset(root, annotations, out, export=False)
+    # The miniature scans are not LUNA16 scans, so none has a patient in the table.
+    assert summary.excluded == () and summary.unmatched_scans == 4
+    assert (out / "patients.json").is_file()
+    patients = {"scan-a": "P1", "scan-c": "P1"}  # train and validation: training wins
+    summary = build_dataset(root, annotations, tmp_path / "other", export=False, patients=patients)
+    assert summary.scans == {"train": 2, "val": 0, "test": 1}
+    assert [r["seriesuid"] for r in summary.excluded] == ["scan-c"]

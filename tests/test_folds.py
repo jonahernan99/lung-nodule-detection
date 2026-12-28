@@ -1,9 +1,12 @@
 import pytest
 
 from lungnodule.folds import (
+    EXCLUDED,
     check_patient_leaks,
     find_scans,
+    load_luna16_patients,
     load_patient_ids,
+    separate_patients,
     split_by_subset,
 )
 
@@ -115,3 +118,48 @@ def test_patient_with_scans_in_one_split_is_fine():
     report = check_patient_leaks({"a": "train", "b": "train"}, {"a": "P1", "b": "P1"})
     assert report.ok
     assert report.unmatched_scans == ()
+
+
+def test_the_shipped_table_covers_all_luna16_scans():
+    patients = load_luna16_patients()
+    assert len(patients) == 888
+    assert all(uid.startswith("1.3.6.1.4.1.14519.5.2.1.6279.6001.") for uid in patients)
+    by_patient = {}
+    for uid, patient in patients.items():
+        by_patient.setdefault(patient, []).append(uid)
+    # Only one LIDC-IDRI patient has two scans in LUNA16.
+    assert {p: len(u) for p, u in by_patient.items() if len(u) > 1} == {"LIDC-IDRI-0332": 2}
+
+
+def test_subset_9_has_no_patient_shared_with_another_split():
+    # Every run committed so far tests subset 9: its scans' patients have no other scan.
+    from pathlib import Path
+
+    test_scans = Path(__file__).parents[1] / "results" / "luna16-subset9-yolo26s-stack"
+    tested = set((test_scans / "test_scans.txt").read_text(encoding="utf-8").split())
+    patients = load_luna16_patients()
+    split_of = {uid: "test" if uid in tested else "train" for uid in patients}
+    assert len(tested) == 88 and check_patient_leaks(split_of, patients).ok
+
+
+@pytest.mark.parametrize(
+    ("splits", "kept", "excluded"),
+    [
+        ({"a": "test", "b": "train"}, "test", {"b": "train"}),
+        ({"a": "val", "b": "test"}, "test", {"a": "val"}),
+        ({"a": "val", "b": "train"}, "train", {"a": "val"}),
+        ({"a": "train", "b": "train"}, None, {}),
+    ],
+)
+def test_a_patient_stays_in_one_split(splits, kept, excluded):
+    split_of = {**splits, "c": "train", "d": "test"}
+    patient_of = {"a": "P1", "b": "P1", "c": "P2"}  # d has no patient ID
+    separation = separate_patients(split_of, patient_of)
+    for uid, split in splits.items():
+        expected = EXCLUDED if uid in excluded else split
+        assert separation.split_of[uid] == expected
+    assert separation.split_of["c"] == "train" and separation.split_of["d"] == "test"
+    assert [(r["seriesuid"], r["split"]) for r in separation.excluded] == list(excluded.items())
+    assert all(r["patient_kept_in"] == kept for r in separation.excluded)
+    assert separation.unmatched_scans == ("d",)
+    assert separation.as_dict()["unmatched_scans"] == 1
