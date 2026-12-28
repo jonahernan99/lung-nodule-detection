@@ -102,3 +102,5 @@ def test_the_fold_is_chosen_by_the_test_subset_alone(code):
     assert "test_subset=TEST_SUBSET" in text and "val_subset=VAL_SUBSET" in text
     # run.json records the fold, which lungnodule crossval reads back.
     assert '"test_subset": TEST_SUBSET' in text and '"val_subset": VAL_SUBSET' in text
+    # The archive carries the test scans, which crossval needs beside the candidates.
+    assert '"results/test_scans.txt"' in text

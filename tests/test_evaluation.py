@@ -110,6 +110,9 @@ def test_detector_that_finds_nothing_scores_zero(built, tmp_path):
         root, annotations, splits, lambda images: [[] for _ in images], tmp_path
     )
     assert result.cpm == 0.0
+    # The scan is listed although it has no candidates, so it still counts per scan.
+    assert (tmp_path / "test_scans.txt").read_text(encoding="utf-8") == "scan-c\n"
+    assert (tmp_path / "candidates.csv").read_text(encoding="utf-8").count("\n") == 1
 
 
 def test_split_without_nodules_is_reported(built, tmp_path):

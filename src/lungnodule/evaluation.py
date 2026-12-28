@@ -64,7 +64,8 @@ def evaluate_split(
     the official evaluation. ``input_config`` must match the training data
     (see ``lungnodule.dataset.load_input_config``). ``bootstrap_samples``
     resamples the scans to add a 95% confidence interval for the CPM to
-    ``froc.json`` (0 skips it).
+    ``froc.json`` (0 skips it). The evaluated scans are listed in
+    ``<split>_scans.txt``.
     ``progress`` receives ``(uid, detections, candidates)`` after each scan.
     """
     scans = find_scans(luna_root)
@@ -100,6 +101,8 @@ def evaluate_split(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     write_candidates(candidates, out_dir / "candidates.csv")
+    # Every evaluated scan, with or without candidates: what lungnodule crossval reads back.
+    (out_dir / f"{split}_scans.txt").write_text("\n".join(uids) + "\n", encoding="utf-8")
     report = {
         "split": split,
         "input": input_config.to_dict(),
