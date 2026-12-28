@@ -144,8 +144,9 @@ has around 200 slices, so "1 false positive per slice" allows about 200 per
 scan; here it allows one. The held-out scans also share no slices with
 training. The 74.7% is the honest estimate of how the single-slice approach
 performs on unseen scans; the 2.5D input brings the stricter, per-scan figure
-to 86.1%. (This run split by scan without the optional patient check;
-LIDC-IDRI has a few patients with more than one scan.) It is still well below
+to 86.1%. (These runs split by scan; checked afterwards against the LIDC-IDRI
+patient IDs, no test scan in subset 9 belongs to a patient with another scan
+in LUNA16, so no patient is in both training and testing.) It is still well below
 leading LUNA16 systems, which use 3D context and report averages over all ten
 folds.
 
@@ -529,6 +530,13 @@ the best mean CPM in the table:
   validation on subset 8 is the split every run so far used, so the committed
   YOLO26s run is already fold 9. In the notebook only `TEST_SUBSET` changes;
   the validation subset follows from it and both are written to `run.json`.
+- **Patients.** Two scans of one patient look alike and often show the same
+  nodule, so a patient in both training and testing would inflate the score.
+  Of LIDC-IDRI's 1,010 patients, 8 have two CT scans, and LUNA16 keeps both
+  for only one, LIDC-IDRI-0332. The dataset builder keeps each patient in one
+  split: if those two scans fall in different subsets, the one outside the
+  test (or training) split is left out of that fold and listed in
+  `dataset/patients.json` and `run.json`.
 - **Cost.** The subset 9 run trained for 1.9 hours and evaluated in 7 minutes,
   so each fold needs roughly 2.5 to 3 GPU hours on Kaggle with preparation
   included, about 25 hours for the nine remaining folds. That fits in Kaggle's
@@ -571,8 +579,10 @@ lungnodule crossval --annotations path/to/annotations.csv \
   cross-section on that slice. Background slices are sampled only from slices
   that do not touch any nodule, so a barely visible nodule is never taught as
   background.
-- **`lungnodule.folds`**: splits scans by LUNA16 subset and checks, using
-  LIDC-IDRI metadata, that no patient has scans in more than one split.
+- **`lungnodule.folds`**: splits scans by LUNA16 subset, then keeps each
+  patient in one split, using the LIDC-IDRI patient of every LUNA16 scan
+  shipped in [`metadata/luna16_patients.csv`](src/lungnodule/metadata/luna16_patients.csv)
+  (see [Data](#data)).
 - **`lungnodule.dataset`** and the **`lungnodule build-dataset`** command:
   export a ready-to-train YOLO dataset with an Ultralytics `data.yaml`. Test
   scans are only listed in `splits.csv`, because scan-level evaluation runs
@@ -747,7 +757,7 @@ lungnodule build-dataset \
   --annotations path/to/annotations.csv \
   --out dataset \
   --test-subset 9 --val-subset 8 \
-  --patients path/to/lidc_metadata.csv  # optional: stop if a patient leaks
+  --patients path/to/lidc_metadata.csv  # optional: replaces the shipped patient table
 ```
 
 Add `--max-scans 20` for a quick first run on a free GPU, and `--input stack`
@@ -780,6 +790,7 @@ export_slices(scan, nodules.get("<series_uid>", []), "<series_uid>", "dataset/tr
 - [x] LUNA16 annotation readers and coordinate conversion
 - [x] Preprocessing: read `.mhd` scans, apply a lung window and export slices with YOLO labels
 - [x] Fold assignment from LUNA16 subsets, checking that no patient appears in two folds
+- [x] Patient of every LUNA16 scan shipped with the package; each patient kept in one split
 - [x] `build-dataset` command producing an Ultralytics-ready dataset
 - [x] Training notebook for a free cloud GPU (Kaggle)
 - [x] Merge 2D slice detections into 3D candidates per scan
@@ -817,6 +828,12 @@ a curated subset of LIDC-IDRI with 888 CT scans and 1,186 nodules accepted by at
 least three of four radiologists. Medical images are never committed to this
 repository. Download them from the official source and follow their terms of
 use.
+
+LUNA16 files carry no patient ID. The patient of each LUNA16 scan, in
+[`src/lungnodule/metadata/luna16_patients.csv`](src/lungnodule/metadata/luna16_patients.csv),
+comes from the public series metadata of the LIDC-IDRI collection on The
+Cancer Imaging Archive (Armato et al., [doi:10.7937/K9/TCIA.2015.LO9QL9SX](https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX),
+CC BY 3.0): 888 scans from 887 patients.
 
 ## Development
 
