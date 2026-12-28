@@ -1,4 +1,5 @@
-"""Command-line interface: build-dataset, evaluate, score, breakdown, compare and explain."""
+"""Command-line interface: build-dataset, evaluate, score, breakdown, compare, crossval and
+explain."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from lungnodule import explain as explain_module
 from lungnodule import inference
 from lungnodule.annotations import load_annotations, load_candidates
 from lungnodule.breakdown import sensitivity_by_size
+from lungnodule.crossval import cross_validate, read_fold
 from lungnodule.dataset import build_dataset, load_input_config
 from lungnodule.evaluation import evaluate_split
 from lungnodule.explanations import explain_candidates, read_explanations
@@ -142,6 +144,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     compare.add_argument("--samples", type=_positive_int, default=1000, help="Bootstrap draws")
     compare.add_argument("--out", type=Path, help="Write the comparison as JSON")
+
+    crossval = commands.add_parser(
+        "crossval", help="Pooled CPM over several LUNA16 folds, with each fold's CPM"
+    )
+    crossval.add_argument(
+        "--fold",
+        type=Path,
+        nargs="+",
+        required=True,
+        metavar="DIR",
+        help="Result folders with run.json, candidates.csv and test_scans.txt, one per fold",
+    )
+    crossval.add_argument("--annotations", type=Path, required=True, help="LUNA16 annotations.csv")
+    crossval.add_argument("--excluded", type=Path, help="LUNA16 annotations_excluded.csv")
+    crossval.add_argument("--samples", type=_positive_int, default=1000, help="Bootstrap draws")
+    crossval.add_argument("--out", type=Path, help="Write the cross-validation as JSON")
 
     compare_cam = commands.add_parser(
         "compare-explanations",
@@ -389,6 +407,27 @@ def _run_compare(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _run_crossval(args: argparse.Namespace) -> int:
+    folds = [read_fold(path) for path in args.fold]
+    excluded = load_annotations(args.excluded) if args.excluded is not None else {}
+    result = cross_validate(
+        folds, load_annotations(args.annotations), excluded=excluded, samples=args.samples
+    )
+    for score in result.folds:
+        subset = "?" if score.test_subset is None else score.test_subset
+        print(
+            f"  subset {subset}: {score.scans} scans, {score.nodules} nodules, "
+            f"CPM {score.cpm:.4f}  ({score.path})"
+        )
+    print(f"Folds: {len(result.folds)} of 10; scans: {result.scans}, nodules: {result.nodules}")
+    print(f"Mean CPM of the folds: {result.fold_cpm_mean:.4f} (SD {result.fold_cpm_sd:.4f})")
+    print(f"Pooled CPM: {result.cpm:.4f}  (95% CI {result.cpm_lower:.3f}-{result.cpm_upper:.3f})")
+    if not result.complete:
+        print("note: not all ten subsets are covered yet", file=sys.stderr)
+    _write_json(args.out, result.as_dict())
+    return EXIT_OK
+
+
 def _run_breakdown(args: argparse.Namespace) -> int:
     candidates, nodules, scans, excluded = _load_scored(args)
     breakdowns = sensitivity_by_size(
@@ -443,6 +482,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "score": _run_score,
         "breakdown": _run_breakdown,
         "compare": _run_compare,
+        "crossval": _run_crossval,
         "compare-explanations": _run_compare_explanations,
         "explain": _run_explain,
     }
