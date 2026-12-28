@@ -10,13 +10,16 @@ not guaranteed to be on the same scale; a large gap between the pooled CPM and
 the mean of the folds points to that.
 
 A fold directory holds ``candidates.csv``, ``test_scans.txt`` and ``run.json``,
-as committed under ``results/``. Folds must share the model, input mode and
-seed, and test disjoint sets of scans.
+as committed under ``results/``. Its test subset comes from ``run.json``
+(recorded since the notebook's fold settings) or else from a folder named
+``luna16-subset<k>-...``. Folds must share the model, input mode and seed, and
+test disjoint sets of scans.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,6 +32,7 @@ from lungnodule.froc import FP_RATES, bootstrap_cpm, compute_froc
 SUBSETS = 10
 #: Settings every fold must share for their candidates to be pooled.
 SHARED_SETTINGS = ("model", "input_mode", "seed")
+_FOLDER_SUBSET = re.compile(r"luna16-subset(\d)(?:-|$)")
 
 
 def validation_subset(test_subset: int) -> int:
@@ -64,6 +68,13 @@ def read_fold(path: str | Path) -> Fold:
     if missing:
         raise FileNotFoundError(f"{path} lacks {', '.join(missing)}")
     settings = json.loads((path / "run.json").read_text(encoding="utf-8"))
+    named = _FOLDER_SUBSET.match(path.name)
+    if named is not None:
+        subset = int(named.group(1))
+        recorded = settings.get("test_subset")
+        if recorded is not None and int(recorded) != subset:
+            raise ValueError(f"{path} is named for subset {subset} but run.json says {recorded}")
+        settings = {**settings, "test_subset": subset}
     scans = [
         line.strip()
         for line in (path / "test_scans.txt").read_text(encoding="utf-8").splitlines()

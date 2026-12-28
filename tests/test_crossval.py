@@ -103,3 +103,14 @@ def test_crossval_command_prints_and_writes_the_pooled_cpm(tmp_path, capsys):
     assert saved["folds_scored"] == 2 and saved["complete"] is False
     assert [f["test_subset"] for f in saved["folds"]] == [8, 9]
     assert main(["crossval", "--fold", str(a), str(a), "--annotations", str(ann)]) == EXIT_ERROR
+
+
+def test_the_test_subset_can_come_from_the_folder_name(tmp_path):
+    assert (
+        read_fold(write_fold(tmp_path, "luna16-subset9-yolo26s-stack", ["s1"], [])).test_subset == 9
+    )
+    assert read_fold(write_fold(tmp_path, "luna16-subset3", ["s2"], [])).test_subset == 3
+    assert read_fold(write_fold(tmp_path, "other", ["s3"], [])).test_subset is None
+    path = write_fold(tmp_path, "luna16-subset4-x", ["s4"], [], test_subset=5)
+    with pytest.raises(ValueError, match="named for subset 4"):
+        read_fold(path)
