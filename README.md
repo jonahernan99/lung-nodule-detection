@@ -603,8 +603,15 @@ lungnodule crossval --annotations path/to/annotations.csv \
   same scans.
 - **`lungnodule.evaluation`** and the **`lungnodule evaluate`** command:
   scan-level FROC/CPM on whole test scans, writing `candidates.csv` in the
-  LUNA16 submission format and `froc.json`, including a bootstrap confidence
-  interval for the CPM.
+  LUNA16 submission format, `test_scans.txt` and `froc.json`, including a
+  bootstrap confidence interval for the CPM.
+- **`lungnodule.crossval`** and the **`lungnodule crossval`** command: pools
+  several folds' candidates into one cross-validated FROC/CPM, after checking
+  that the folds share their settings and test disjoint scans, with each
+  fold's own CPM.
+- **`lungnodule.results_import`** and the **`lungnodule import-run`** command:
+  copy a Kaggle results zip into `results/` under the fold's name, without the
+  weights.
 - **`lungnodule.explain`**, **`lungnodule.explanations`** and the
   **`lungnodule explain`** command: Eigen-CAM maps for a trained detector and
   the box energy of the top candidates, compared between nodules and false
