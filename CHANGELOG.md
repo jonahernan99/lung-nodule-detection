@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.17.0] - 2026-12-28
+
+### Added
+
+- `lungnodule.crossval` and `lungnodule crossval --fold DIR...`: scores
+  several LUNA16 folds together as one submission (pooled FROC/CPM with a
+  bootstrap interval over scans), beside each fold's own CPM and their mean
+  and SD. Folds must share model, input mode and seed and test disjoint
+  scans; a fold's test subset comes from `run.json` or its
+  `luna16-subset<k>-...` folder name. On the committed YOLO26s subset 9 run
+  alone it reproduces CPM 0.872 and its interval exactly.
+- `lungnodule.results_import` and `lungnodule import-run <zip>`: copies a
+  finished run's reports from the Kaggle results zip (or its extracted
+  folder) into `results/luna16-subset<k>-<model>-<input>[-seed<s>]`, never
+  the weights; quick runs and existing folders are refused.
+- `evaluate_split` writes `<split>_scans.txt` with every evaluated scan, and
+  the notebook ships `results/test_scans.txt` in the results zip.
+
+### Changed
+
+- Notebook: `TEST_SUBSET` alone chooses the fold; `VAL_SUBSET` follows as the
+  subset before it (`crossval.validation_subset`; 9 -> 8 as before, 0 -> 9),
+  and `run.json` records both. Step 9 explains the ten-fold runs.
+- README: ten-fold cross-validation plan for YOLO26s (2.5D, seed 0), about
+  25 free Kaggle GPU hours for the nine remaining folds.
+
 ## [0.16.2] - 2026-12-24
 
 ### Added
@@ -446,6 +472,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.17.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.16.2...v0.17.0
 [0.16.2]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.15.1...v0.16.0
