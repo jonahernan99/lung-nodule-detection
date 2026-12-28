@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.18.0] - 2026-12-28
+
+### Added
+
+- `src/lungnodule/metadata/luna16_patients.csv`: the LIDC-IDRI patient of
+  each of the 888 LUNA16 scans, from the collection's public metadata on TCIA
+  (CC BY 3.0); 887 patients, and only LIDC-IDRI-0332 has two scans.
+- `folds.separate_patients` and `folds.load_luna16_patients`.
+
+### Changed
+
+- `build_dataset` always keeps each patient in one split: a patient's scans
+  outside its main split (test, then train, then validation) are marked
+  `excluded` in `splits.csv` and listed in `dataset/patients.json`. The
+  notebook prints them, records them in `run.json` (`excluded_scans`) and
+  adds `patients.json` to the results zip.
+- `build-dataset --patients` replaces the shipped table instead of stopping
+  the build when a patient spans two splits.
+
+### Verified
+
+- No subset 9 test scan, the test set of every committed run, belongs to a
+  patient with another scan in LUNA16, so those results have no patient
+  overlap between training and testing.
+
 ## [0.17.0] - 2026-12-28
 
 ### Added
@@ -472,6 +497,7 @@ All notable changes to this project are documented here. The format is based on
 - Readers for LUNA16 annotation and candidate CSV files.
 - World-to-voxel coordinate conversion, including flipped axes.
 
+[0.18.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.16.2...v0.17.0
 [0.16.2]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/jonahernan99/lung-nodule-detection/compare/v0.16.0...v0.16.1
