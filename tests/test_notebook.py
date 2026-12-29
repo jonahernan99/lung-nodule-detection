@@ -36,14 +36,15 @@ def settings(code):
     return values
 
 
-def test_default_settings_are_a_quick_baseline_run(code):
+def test_default_settings_are_a_quick_run_of_the_chosen_model(code):
     values = settings(code)
     assert values["QUICK_RUN"] is True
     assert values["INPUT_MODE"] in {"gray", "stack"}
     from lungnodule.inference import ARCHITECTURES
 
     assert values["MODEL"] in ARCHITECTURES
-    assert values["MODEL"] == "yolov5su"
+    assert values["MODEL"] == "yolo26s"
+    assert values["INPUT_MODE"] == "stack"
 
 
 def test_run_name_and_archive_identify_the_model_input_and_seed(code):
