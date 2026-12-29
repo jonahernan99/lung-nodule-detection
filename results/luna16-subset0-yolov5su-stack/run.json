@@ -1,0 +1,21 @@
+{
+  "model": "yolov5su",
+  "input_mode": "stack",
+  "seed": 0,
+  "epochs_run": 61,
+  "best_epoch": 41,
+  "best_fitness": 0.53194,
+  "train_seconds": 4574.75,
+  "parameters": 9153152,
+  "eval_seconds": 360.8,
+  "test_scans": 89,
+  "eval_seconds_per_scan": 4.05,
+  "batch": 16,
+  "max_epochs": 100,
+  "patience": 20,
+  "quick_run": false,
+  "test_subset": 0,
+  "val_subset": 9,
+  "excluded_scans": [],
+  "evaluate_only": false
+}
