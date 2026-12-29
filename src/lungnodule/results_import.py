@@ -28,6 +28,7 @@ FILES: dict[str, str] = {
     "results/eigencam_local.json": "eigencam_local.json",
     "results/eigencam_local.png": "eigencam_local.png",
     "dataset/preprocessing.json": "preprocessing.json",
+    "dataset/patients.json": "patients.json",
     "runs/{run}/results.csv": "training_history.csv",
     "runs/{run}/results.png": "training_curves.png",
 }

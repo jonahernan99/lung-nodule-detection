@@ -16,6 +16,7 @@ def members(run=RUN, scans=True):
         "results/run.json": json.dumps(run),
         "results/candidates.csv": CANDIDATES,
         "results/froc.json": "{}",
+        "dataset/patients.json": '{"excluded": [], "unmatched_scans": 0}',
         f"runs/{name}/results.csv": "epoch\n1\n",
         f"runs/{name}/args.yaml": "seed: 1\n",
         "weights/best.pt": "weights",
@@ -42,6 +43,7 @@ def test_a_results_zip_is_copied_under_the_fold_name_without_weights(tmp_path):
         "candidates.csv",
         "test_scans.txt",
         "froc.json",
+        "patients.json",
         "training_history.csv",
     }
     assert (target / "test_scans.txt").read_text(encoding="utf-8") == "s1\ns2\n"
