@@ -31,8 +31,20 @@ def scored_runs() -> list[Path]:
     ]
 
 
+def imported_runs() -> list[Path]:
+    """Run folders copied by ``lungnodule import-run``: the notebook's froc.json, no summary."""
+    return [
+        path.parent
+        for path in sorted(RESULTS.glob("*/froc.json"))
+        if not (path.parent / "summary.json").exists() and (path.parent / "run.json").exists()
+    ]
+
+
 RUNS = scored_runs()
-ALL_CPMS = {run.name: load(run / "summary.json")["test"]["cpm"] for run in RUNS}
+IMPORTED = imported_runs()
+ALL_CPMS = {run.name: load(run / "summary.json")["test"]["cpm"] for run in RUNS} | {
+    run.name: load(run / "froc.json")["cpm"] for run in IMPORTED
+}
 
 
 def test_every_scored_run_is_checked():
@@ -125,3 +137,31 @@ def test_training_history_has_every_epoch_and_the_best_one(run):
     best = max(range(len(scores)), key=lambda i: (scores[i], -i))
     assert epochs[best] == model["best_epoch"]
     assert scores[best] == pytest.approx(model["best_validation_map50_95"], abs=1e-6)
+
+
+def test_every_imported_run_is_checked():
+    assert len(IMPORTED) >= 3
+
+
+@pytest.mark.parametrize("run", IMPORTED, ids=lambda run: run.name)
+def test_imported_runs_agree_with_their_own_files(run):
+    froc, record = load(run / "froc.json"), load(run / "run.json")
+    assert froc["split"] == "test" and froc["fp_rates"] == list(FP_RATES)
+    assert froc["cpm"] == pytest.approx(sum(froc["sensitivities"]) / len(FP_RATES), abs=TOLERANCE)
+    assert froc["cpm_interval"]["lower"] <= froc["cpm"] <= froc["cpm_interval"]["upper"]
+    assert froc["input"]["mode"] == record["input_mode"]
+    assert run.name.startswith(f"luna16-subset{record['test_subset']}-{record['model']}-")
+    assert not record["quick_run"]
+    scans = [line.strip() for line in (run / "test_scans.txt").read_text().splitlines()]
+    scans = [scan for scan in scans if scan]
+    assert len(scans) == len(set(scans)) == froc["total_scans"] == record["test_scans"]
+    with (run / "candidates.csv").open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == froc["candidates"]
+    assert {row["seriesuid"] for row in rows} <= set(scans)
+    patients = load(run / "patients.json")
+    assert [entry["seriesuid"] for entry in patients["excluded"]] == record["excluded_scans"]
+    with (run / "training_history.csv").open(encoding="utf-8", newline="") as handle:
+        epochs = [int(row["epoch"]) for row in csv.DictReader(handle)]
+    assert epochs == list(range(1, record["epochs_run"] + 1))
+    assert 1 <= record["best_epoch"] <= record["epochs_run"]
