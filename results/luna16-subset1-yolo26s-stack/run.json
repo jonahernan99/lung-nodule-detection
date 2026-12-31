@@ -1,0 +1,21 @@
+{
+  "model": "yolo26s",
+  "input_mode": "stack",
+  "seed": 0,
+  "epochs_run": 58,
+  "best_epoch": 38,
+  "best_fitness": 0.50407,
+  "train_seconds": 5356.19,
+  "parameters": 10009784,
+  "eval_seconds": 365.3,
+  "test_scans": 89,
+  "eval_seconds_per_scan": 4.1,
+  "batch": 16,
+  "max_epochs": 100,
+  "patience": 20,
+  "quick_run": false,
+  "test_subset": 1,
+  "val_subset": 0,
+  "excluded_scans": [],
+  "evaluate_only": false
+}
