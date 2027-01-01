@@ -1,0 +1,29 @@
+{
+  "top": 200,
+  "scale": "p3",
+  "window": 4,
+  "candidates": 200,
+  "by_label": {
+    "excluded": {
+      "count": 60,
+      "median_energy": 0.2060378954127
+    },
+    "false positive": {
+      "count": 30,
+      "median_energy": 0.3640565894530975
+    },
+    "nodule": {
+      "count": 110,
+      "median_energy": 0.23510799403166383
+    }
+  },
+  "energy_auc": 0.3839393939393939,
+  "input": {
+    "mode": "stack",
+    "stack_mm": 2.0,
+    "window": [
+      -600.0,
+      1500.0
+    ]
+  }
+}
